@@ -143,11 +143,27 @@
           </button>
           <button
             type="button"
+            id="driveSaveSheetsBtn"
+            class="px-3 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition cursor-pointer disabled:opacity-50"
+          >
+            Save to Sheets
+          </button>
+          <button
+            type="button"
             id="drivePullBtn"
             class="px-2.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-bold transition cursor-pointer"
           >
             Pull
           </button>
+          <a
+            id="driveSheetLink"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hidden px-2.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-200 text-xs font-bold transition"
+          >
+            Open Sheet ↗
+          </a>
           <a
             id="driveFileLink"
             href="#"
@@ -155,7 +171,7 @@
             rel="noopener noreferrer"
             class="hidden px-2.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs font-bold transition"
           >
-            Open File ↗
+            Open JSON ↗
           </a>
           <button
             type="button"
@@ -245,7 +261,7 @@
     <!-- WORKSPACE 1: FOOTAGE INTAKE APP (sr_footage_entries_v1)              -->
     <!-- ===================================================================== -->
     <section id="workspace-footage" class="suite-workspace space-y-5">
-      <!-- 4 Clean KPI Cards (no duplicate Depth-Grid KPI) -->
+      <!-- 4 Clean KPI Cards -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 num-tabular">
         <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
           <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Footage</div>
@@ -578,7 +594,7 @@
       <div class="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
         <div>
           <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Google Drive Sync Settings</h2>
-          <p class="text-xs text-slate-500 mt-0.5">Conflict-safe JSON sync layered over <code class="font-mono">localStorage</code></p>
+          <p class="text-xs text-slate-500 mt-0.5">Conflict-safe JSON sync + Google Sheets export layered over <code class="font-mono">localStorage</code></p>
         </div>
         <button type="button" id="closeDriveConfigBtn" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs cursor-pointer">✕</button>
       </div>
@@ -588,7 +604,7 @@
           <label for="driveDeviceTagInput" class="block text-xs font-bold text-slate-700 mb-1">Device / Worker File Tag</label>
           <input type="text" id="driveDeviceTagInput" placeholder="e.g., phone_1, worker_a" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900" />
           <p class="text-[11px] text-slate-500 mt-1">
-            Saves as <code id="driveFilePreviewName" class="font-mono text-slate-700">sr_granites_footage_phone_1.json</code> so both phones stay separate for verification.
+            JSON sync file: <code id="driveFilePreviewName" class="font-mono text-slate-700">sr_granites_footage_phone_1.json</code> • Sheet export: <code id="driveSheetPreviewName" class="font-mono text-teal-800">SR_Granites_Footage_phone_1</code>
           </p>
         </div>
 
@@ -596,25 +612,25 @@
           <label for="driveClientIdInput" class="block text-xs font-bold text-slate-700 mb-1">Google OAuth Client ID *</label>
           <input type="text" id="driveClientIdInput" placeholder="1234567890-abc.apps.googleusercontent.com" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900" />
           <p class="text-[11px] text-slate-500 mt-1">
-            Enable Google Drive API in Google Cloud Console and add this origin to Authorized JavaScript origins.
+            Enable Google Drive API in Google Cloud Console and add <code class="font-mono">https://ggangun.github.io</code> to Authorized JavaScript origins.
           </p>
         </div>
 
         <div>
           <label for="driveFolderIdInput" class="block text-xs font-bold text-slate-700 mb-1">Target Drive Folder ID (Optional)</label>
-          <input type="text" id="driveFolderIdInput" placeholder="Leave blank to use appDataFolder" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900" />
+          <input type="text" id="driveFolderIdInput" placeholder="Paste Folder ID from /folders/<ID> or leave blank" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900" />
         </div>
 
         <div class="flex items-center justify-between rounded-xl bg-slate-50 border border-slate-200 p-3">
           <div>
             <div class="text-xs font-bold text-slate-900">Auto-Sync after edits</div>
-            <div class="text-[11px] text-slate-500">Uploads <code class="font-mono">sr_granites_footage_backup.json</code> when connected</div>
+            <div class="text-[11px] text-slate-500">Uploads JSON backup when connected (use <strong>Save to Sheets</strong> for Google Sheets)</div>
           </div>
           <input type="checkbox" id="driveAutoSyncInput" class="w-4 h-4 accent-slate-900 cursor-pointer" />
         </div>
 
         <div class="rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-950">
-          <strong>Local-first fallback:</strong> If offline or before a Client ID is saved, all entries remain safely stored in <code class="font-mono">localStorage</code> and can be exported as JSON anytime.
+          <strong>Local-first fallback:</strong> If offline or before a Client ID is saved, all entries remain safely stored in <code class="font-mono">localStorage</code> and can be exported as JSON or CSV anytime.
         </div>
       </div>
 
@@ -640,12 +656,6 @@
   </div>
 
   <script>
-    /**
-     * SR Granites — Footage Intake App
-     * - Isolated localStorage stores: sr_footage_entries_v1, sr_footage_operators_v1, sr_operating_years_v1
-     * - Google Drive v3 sync (sr_granites_footage_<tag>.json) with conflict-safe merge by record ID & updatedAt
-     * - Operator Leaderboard, Downtime analytics, CSV export & Printable/PDF Report layout
-     */
     (function () {
       const FOOTAGE_STORAGE_KEY = 'sr_footage_entries_v1';
       const OPERATORS_STORAGE_KEY = 'sr_footage_operators_v1';
@@ -695,7 +705,8 @@
         deviceTag: 'phone_1',
         autoSync: false,
         lastSyncedAt: '',
-        fileId: ''
+        fileId: '',
+        sheetFileId: ''
       };
       let driveAccessToken = null;
       let driveTokenExpiry = 0;
@@ -798,14 +809,28 @@
         return cleaned || 'phone_1';
       }
 
+      function extractDriveFolderId(raw) {
+        const val = String(raw || '').trim();
+        if (!val) return '';
+        const match = val.match(/\/folders\/([a-zA-Z0-9_-]+)/);
+        return match ? match[1] : val;
+      }
+
       function getDriveBackupFileName(tag = driveConfig.deviceTag) {
         return `sr_granites_footage_${sanitizeDeviceTag(tag)}.json`;
+      }
+
+      function getDriveSheetName(tag = driveConfig.deviceTag) {
+        return `SR_Granites_Footage_${sanitizeDeviceTag(tag)}`;
       }
 
       function updateDriveFilePreview() {
         const inp = document.getElementById('driveDeviceTagInput');
         const out = document.getElementById('driveFilePreviewName');
-        if (out) out.textContent = getDriveBackupFileName(inp ? inp.value : driveConfig.deviceTag);
+        const sheetOut = document.getElementById('driveSheetPreviewName');
+        const tag = inp ? inp.value : driveConfig.deviceTag;
+        if (out) out.textContent = getDriveBackupFileName(tag);
+        if (sheetOut) sheetOut.textContent = getDriveSheetName(tag);
       }
 
       function updateDriveStatusUI() {
@@ -850,13 +875,24 @@
           }
         }
 
+        const folderId = extractDriveFolderId(driveConfig.folderId);
         const linkEl = document.getElementById('driveFileLink');
         if (linkEl) {
-          if (driveConfig.fileId && (driveConfig.folderId || '').trim()) {
+          if (driveConfig.fileId && folderId) {
             linkEl.href = `https://drive.google.com/file/d/${encodeURIComponent(driveConfig.fileId)}/view`;
             linkEl.classList.remove('hidden');
           } else {
             linkEl.classList.add('hidden');
+          }
+        }
+
+        const sheetLinkEl = document.getElementById('driveSheetLink');
+        if (sheetLinkEl) {
+          if (driveConfig.sheetFileId) {
+            sheetLinkEl.href = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(driveConfig.sheetFileId)}/edit`;
+            sheetLinkEl.classList.remove('hidden');
+          } else {
+            sheetLinkEl.classList.add('hidden');
           }
         }
       }
@@ -868,7 +904,7 @@
           return;
         }
         if (!window.google?.accounts?.oauth2) {
-          showBanner('Google Identity Services did not load. Check connection or use JSON export.', 'warning');
+          showBanner('Google Identity Services did not load. Check connection or use JSON/CSV export.', 'warning');
           return;
         }
         try {
@@ -915,13 +951,39 @@
         return res;
       }
 
+      async function verifyFolderAccess(folderId) {
+        const url = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(folderId)}?fields=id,name&supportsAllDrives=true`;
+        const res = await driveRequest(url);
+        return res.json();
+      }
+
       async function findDriveBackupFile() {
-        const folderId = (driveConfig.folderId || '').trim();
+        const folderId = extractDriveFolderId(driveConfig.folderId);
         const fileName = getDriveBackupFileName();
-        const space = folderId ? 'drive' : 'appDataFolder';
-        const qParts = [`name = '${fileName}'`, 'trashed = false'];
-        if (folderId) qParts.push(`'${folderId}' in parents`);
-        const url = `https://www.googleapis.com/drive/v3/files?spaces=${space}&q=${encodeURIComponent(qParts.join(' and '))}&fields=files(id,name,modifiedTime)`;
+        const escapedName = fileName.replace(/'/g, "\\'");
+
+        if (folderId) {
+          await verifyFolderAccess(folderId);
+          const q = `name = '${escapedName}' and '${folderId}' in parents and trashed = false`;
+          const url = `https://www.googleapis.com/drive/v3/files?corpora=allDrives&includeItemsFromAllDrives=true&supportsAllDrives=true&q=${encodeURIComponent(q)}&fields=files(id,name,modifiedTime)`;
+          const res = await driveRequest(url);
+          const data = await res.json();
+          if (data.files?.[0]) return data.files[0];
+
+          if (driveConfig.fileId) {
+            try {
+              const check = await driveRequest(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(driveConfig.fileId)}?fields=id,name,trashed&supportsAllDrives=true`);
+              const meta = await check.json();
+              if (meta?.id && !meta.trashed) return meta;
+            } catch (e) {
+              driveConfig.fileId = '';
+            }
+          }
+          return null;
+        }
+
+        const q = `name = '${escapedName}' and trashed = false`;
+        const url = `https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${encodeURIComponent(q)}&fields=files(id,name,modifiedTime)`;
         const res = await driveRequest(url);
         const data = await res.json();
         return data.files?.[0] || null;
@@ -942,6 +1004,101 @@
         (remoteList || []).forEach(ingest);
         (localList || []).forEach(ingest);
         return Array.from(map.values());
+      }
+
+      function formatDriveError(err) {
+        const msg = String(err?.message || err || '');
+        if (msg.includes('Drive API 404')) {
+          return 'Folder or file not found (404). Check the Target Drive Folder ID in Config (or leave it blank to use appDataFolder) and confirm your account has Editor access.';
+        }
+        return `Drive sync failed (${msg}). Local data is intact.`;
+      }
+
+      function buildFootageCsvLines() {
+        const rows = getFilteredFootage();
+        const lines = [['Year', 'Date', 'Operator', 'Hole_Depth_ft', 'Footage_ft', 'Reason_Code', 'Notes'].map(csvCell).join(',')];
+        let grandTotalFt = 0;
+        const totalsByOp = new Map();
+        footageOperators.forEach((op) => totalsByOp.set(op, 0));
+
+        rows.forEach((r) => {
+          const ft = Number(r.footage) || 0;
+          grandTotalFt += ft;
+          const op = r.operator || 'Unknown';
+          totalsByOp.set(op, (totalsByOp.get(op) || 0) + ft);
+          lines.push([extractYear(r.date), r.date, r.operator, r.depth ?? '', ft.toFixed(1), r.reason, r.notes].map(csvCell).join(','));
+        });
+
+        lines.push('');
+        lines.push([`All Operators Total Footage (${getPeriodLabel()})`, 'Total_Footage_ft'].map(csvCell).join(','));
+        Array.from(totalsByOp.entries())
+          .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+          .forEach(([op, ftSum]) => {
+            lines.push([op, ftSum.toFixed(1)].map(csvCell).join(','));
+          });
+        lines.push(['Grand Total', grandTotalFt.toFixed(1)].map(csvCell).join(','));
+        return { lines, rowCount: rows.length };
+      }
+
+      async function saveToGoogleSheets(interactiveAuth = true) {
+        if (!navigator.onLine) {
+          showBanner('You are offline. Cannot save to Google Sheets.', 'warning');
+          return;
+        }
+        if (!hasValidDriveToken()) {
+          if (interactiveAuth) {
+            requestDriveToken(() => saveToGoogleSheets(false));
+          } else {
+            showBanner('Connect Google Drive first to save to Sheets.', 'warning');
+          }
+          return;
+        }
+        if (isSyncing) return;
+        isSyncing = true;
+        updateDriveStatusUI();
+
+        try {
+          const folderId = extractDriveFolderId(driveConfig.folderId);
+          if (folderId) {
+            await verifyFolderAccess(folderId);
+          }
+
+          const { lines, rowCount } = buildFootageCsvLines();
+          const csvContent = lines.join('\n');
+          const sheetName = getDriveSheetName();
+
+          const metadata = {
+            name: sheetName,
+            mimeType: 'application/vnd.google-apps.spreadsheet'
+          };
+          if (folderId) {
+            metadata.parents = [folderId];
+          }
+
+          const boundary = 'sr_granites_sheets_' + Date.now();
+          const body =
+            `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n` +
+            `--${boundary}\r\nContent-Type: text/csv; charset=UTF-8\r\n\r\n${csvContent}\r\n` +
+            `--${boundary}--`;
+
+          const uploadUrl = 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true';
+          const res = await driveRequest(uploadUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
+            body
+          });
+          const created = await res.json();
+
+          driveConfig.folderId = folderId;
+          driveConfig.sheetFileId = created?.id || driveConfig.sheetFileId || '';
+          saveDriveConfig();
+          showBanner(`Saved ${rowCount} footage rows + operator totals to Google Sheet "${sheetName}".`, 'success');
+        } catch (err) {
+          showBanner(formatDriveError(err), 'warning');
+        } finally {
+          isSyncing = false;
+          updateDriveStatusUI();
+        }
       }
 
       async function syncWithGoogleDrive(interactiveAuth = true) {
@@ -966,7 +1123,7 @@
           const existing = await findDriveBackupFile();
           let remotePayload = null;
           if (existing?.id) {
-            const dl = await driveRequest(`https://www.googleapis.com/drive/v3/files/${existing.id}?alt=media`);
+            const dl = await driveRequest(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(existing.id)}?alt=media&supportsAllDrives=true`);
             remotePayload = await dl.json();
           }
 
@@ -998,7 +1155,7 @@
             sr_footage_tombstones_v1: deletedTombstones
           };
 
-          const folderId = (driveConfig.folderId || '').trim();
+          const folderId = extractDriveFolderId(driveConfig.folderId);
           const fileName = getDriveBackupFileName();
           const boundary = 'sr_granites_boundary_' + Date.now();
           const metadata = existing?.id
@@ -1014,8 +1171,8 @@
             `--${boundary}--`;
 
           const uploadUrl = existing?.id
-            ? `https://www.googleapis.com/upload/drive/v3/files/${existing.id}?uploadType=multipart`
-            : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+            ? `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(existing.id)}?uploadType=multipart&supportsAllDrives=true`
+            : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true';
 
           const uploadRes = await driveRequest(uploadUrl, {
             method: existing?.id ? 'PATCH' : 'POST',
@@ -1024,6 +1181,7 @@
           });
           const uploadedFile = await uploadRes.json().catch(() => ({}));
 
+          driveConfig.folderId = folderId;
           driveConfig.fileId = uploadedFile?.id || existing?.id || driveConfig.fileId || '';
           driveConfig.lastSyncedAt = new Date().toISOString();
           saveDriveConfig();
@@ -1032,7 +1190,7 @@
           renderActiveWorkspace();
           showBanner(`Synced ${fileName} with Google Drive.`, 'success');
         } catch (err) {
-          showBanner(`Drive sync failed (${err.message}). Local data is intact.`, 'warning');
+          showBanner(formatDriveError(err), 'warning');
         } finally {
           isSyncing = false;
           updateDriveStatusUI();
@@ -1062,7 +1220,7 @@
             return;
           }
           driveConfig.fileId = existing.id;
-          const dl = await driveRequest(`https://www.googleapis.com/drive/v3/files/${existing.id}?alt=media`);
+          const dl = await driveRequest(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(existing.id)}?alt=media&supportsAllDrives=true`);
           const remotePayload = await dl.json();
           const remoteTombs = remotePayload?.sr_footage_tombstones_v1 || {};
           deletedTombstones = { ...remoteTombs, ...deletedTombstones };
@@ -1083,7 +1241,7 @@
           renderActiveWorkspace();
           showBanner(`Pulled and merged ${fileName} from Google Drive.`, 'success');
         } catch (err) {
-          showBanner(`Drive pull failed (${err.message}).`, 'warning');
+          showBanner(formatDriveError(err), 'warning');
         } finally {
           isSyncing = false;
           updateDriveStatusUI();
@@ -1092,9 +1250,10 @@
 
       async function testDriveConnection() {
         const inputClientId = (document.getElementById('driveClientIdInput')?.value || '').trim();
+        const inputFolderId = extractDriveFolderId(document.getElementById('driveFolderIdInput')?.value || '');
         if (inputClientId) {
           driveConfig.clientId = inputClientId;
-          driveConfig.folderId = (document.getElementById('driveFolderIdInput')?.value || '').trim();
+          driveConfig.folderId = inputFolderId;
           saveDriveConfig();
         }
         if (!hasValidDriveToken()) {
@@ -1105,9 +1264,14 @@
           const res = await driveRequest('https://www.googleapis.com/drive/v3/about?fields=user(displayName,emailAddress)');
           const info = await res.json();
           const who = info?.user?.emailAddress || info?.user?.displayName || 'Google Account';
-          showBanner(`Drive connection OK (${who}).`, 'success');
+          if (inputFolderId) {
+            const folderMeta = await verifyFolderAccess(inputFolderId);
+            showBanner(`Drive OK (${who}) • Folder: ${folderMeta?.name || inputFolderId}.`, 'success');
+          } else {
+            showBanner(`Drive connection OK (${who}) • Using appDataFolder.`, 'success');
+          }
         } catch (err) {
-          showBanner(`Drive test failed (${err.message}).`, 'warning');
+          showBanner(formatDriveError(err), 'warning');
         }
       }
 
@@ -1637,6 +1801,7 @@
         document.getElementById('driveDeviceTagInput')?.addEventListener('input', updateDriveFilePreview);
         document.getElementById('driveConnectBtn')?.addEventListener('click', () => requestDriveToken(() => syncWithGoogleDrive(false)));
         document.getElementById('driveSyncNowBtn')?.addEventListener('click', () => syncWithGoogleDrive(true));
+        document.getElementById('driveSaveSheetsBtn')?.addEventListener('click', () => saveToGoogleSheets(true));
         document.getElementById('drivePullBtn')?.addEventListener('click', () => pullFromGoogleDrive(true));
         document.getElementById('driveTestBtn')?.addEventListener('click', testDriveConnection);
         document.getElementById('openDriveConfigBtn')?.addEventListener('click', openDriveConfigModal);
@@ -1646,16 +1811,17 @@
         document.getElementById('saveDriveConfigBtn')?.addEventListener('click', () => {
           const newClientId = (document.getElementById('driveClientIdInput')?.value || '').trim();
           const newTag = sanitizeDeviceTag(document.getElementById('driveDeviceTagInput')?.value);
+          const newFolderId = extractDriveFolderId(document.getElementById('driveFolderIdInput')?.value || '');
           if (newClientId !== driveConfig.clientId) {
             tokenClient = null;
             driveAccessToken = null;
             driveTokenExpiry = 0;
           }
-          if (newTag !== sanitizeDeviceTag(driveConfig.deviceTag)) {
+          if (newTag !== sanitizeDeviceTag(driveConfig.deviceTag) || newFolderId !== extractDriveFolderId(driveConfig.folderId)) {
             driveConfig.fileId = '';
           }
           driveConfig.clientId = newClientId;
-          driveConfig.folderId = (document.getElementById('driveFolderIdInput')?.value || '').trim();
+          driveConfig.folderId = newFolderId;
           driveConfig.deviceTag = newTag;
           driveConfig.autoSync = Boolean(document.getElementById('driveAutoSyncInput')?.checked);
           saveDriveConfig();
@@ -1862,32 +2028,9 @@
           window.print();
         });
         document.getElementById('exportFootageCsvBtn')?.addEventListener('click', () => {
-          const rows = getFilteredFootage();
-          const lines = [['Year', 'Date', 'Operator', 'Footage_ft', 'Reason_Code', 'Notes'].map(csvCell).join(',')];
-          let grandTotalFt = 0;
-          const totalsByOp = new Map();
-          footageOperators.forEach((op) => totalsByOp.set(op, 0));
-
-          rows.forEach((r) => {
-            const ft = Number(r.footage) || 0;
-            grandTotalFt += ft;
-            const op = r.operator || 'Unknown';
-            totalsByOp.set(op, (totalsByOp.get(op) || 0) + ft);
-            lines.push([extractYear(r.date), r.date, r.operator, ft.toFixed(1), r.reason, r.notes].map(csvCell).join(','));
-          });
-
-          // Append summary table of all operators' total footage for the selected dates
-          lines.push('');
-          lines.push([`All Operators Total Footage (${getPeriodLabel()})`, 'Total_Footage_ft'].map(csvCell).join(','));
-          Array.from(totalsByOp.entries())
-            .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-            .forEach(([op, ftSum]) => {
-              lines.push([op, ftSum.toFixed(1)].map(csvCell).join(','));
-            });
-          lines.push(['Grand Total', grandTotalFt.toFixed(1)].map(csvCell).join(','));
-
+          const { lines, rowCount } = buildFootageCsvLines();
           downloadText(`SR_Granites_Footage_${globalYear}_${globalMonth}.csv`, lines.join('\n'), 'text/csv;charset=utf-8;');
-          showBanner(`Exported ${rows.length} footage rows + operator totals.`, 'success');
+          showBanner(`Exported ${rowCount} footage rows + operator totals.`, 'success');
         });
 
         document.getElementById('closeSuiteBannerBtn')?.addEventListener('click', () => {
