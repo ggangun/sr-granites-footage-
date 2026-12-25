@@ -1,0 +1,2056 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SR Granites — Footage Intake App</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <!-- Google Identity Services for OAuth 2.0 token client -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: light;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #f4f6f8;
+      color: #0f172a;
+    }
+
+    .num-tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="number"].no-spin::-webkit-inner-spin-button,
+    input[type="number"].no-spin::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"].no-spin {
+      -moz-appearance: textfield;
+    }
+
+    .suite-scroll::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .suite-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #printReportSheet {
+        display: block !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-900">
+  <div class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5 no-print">
+    <!-- Streamlined Command Bar -->
+    <header class="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-4 shadow-sm space-y-3">
+      <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+        <!-- Brand + Drive Status Pill -->
+        <div class="flex items-center justify-between sm:justify-start gap-3">
+          <div class="flex items-center gap-2.5">
+            <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-slate-900 text-amber-400 font-extrabold text-sm tracking-tight shrink-0">
+              SR
+            </span>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 leading-none">
+                  SR Granites
+                </h1>
+                <span id="driveStatusPill" class="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-300">
+                  <span id="driveStatusDot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                  <span id="driveStatusText">Local Only</span>
+                </span>
+              </div>
+              <p id="driveLastSyncLabel" class="text-[11px] text-slate-500 mt-1">
+                Offline-first localStorage • Drive backup not synced yet
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filters & Actions -->
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <label for="globalYearFilter" class="sr-only">Year Filter</label>
+          <select
+            id="globalYearFilter"
+            class="rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900"
+          >
+            <option value="ALL">All Years</option>
+          </select>
+
+          <button
+            type="button"
+            id="openAddYearBtn"
+            title="Add operating year"
+            class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold transition cursor-pointer"
+          >
+            + Year
+          </button>
+
+          <label for="globalMonthFilter" class="sr-only">Month Filter</label>
+          <select
+            id="globalMonthFilter"
+            class="rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900"
+          >
+            <option value="ALL" selected>All Months</option>
+            <option value="01">Jan</option>
+            <option value="02">Feb</option>
+            <option value="03">Mar</option>
+            <option value="04">Apr</option>
+            <option value="05">May</option>
+            <option value="06">Jun</option>
+            <option value="07">Jul</option>
+            <option value="08">Aug</option>
+            <option value="09">Sep</option>
+            <option value="10">Oct</option>
+            <option value="11">Nov</option>
+            <option value="12">Dec</option>
+          </select>
+
+          <span class="hidden sm:inline-block h-5 w-px bg-slate-200 mx-0.5"></span>
+
+          <!-- Drive Sync Controls -->
+          <button
+            type="button"
+            id="driveConnectBtn"
+            class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-300 text-xs font-bold transition cursor-pointer"
+          >
+            Connect Drive
+          </button>
+          <button
+            type="button"
+            id="driveSyncNowBtn"
+            class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition cursor-pointer disabled:opacity-50"
+          >
+            Sync Now
+          </button>
+          <button
+            type="button"
+            id="driveSaveSheetsBtn"
+            class="px-3 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition cursor-pointer disabled:opacity-50"
+          >
+            Save to Sheets
+          </button>
+          <button
+            type="button"
+            id="drivePullBtn"
+            class="px-2.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-bold transition cursor-pointer"
+          >
+            Pull
+          </button>
+          <a
+            id="driveSheetLink"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hidden px-2.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-200 text-xs font-bold transition"
+          >
+            Open Sheet ↗
+          </a>
+          <a
+            id="driveFileLink"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hidden px-2.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs font-bold transition"
+          >
+            Open JSON ↗
+          </a>
+          <button
+            type="button"
+            id="openDriveConfigBtn"
+            class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold transition cursor-pointer"
+          >
+            Config
+          </button>
+
+          <span class="hidden sm:inline-block h-5 w-px bg-slate-200 mx-0.5"></span>
+
+          <!-- Export / Import / Sample Menu -->
+          <button
+            type="button"
+            id="backupJsonBtn"
+            class="px-2.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-semibold transition cursor-pointer"
+          >
+            Export JSON
+          </button>
+          <label class="px-2.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-semibold transition cursor-pointer">
+            <span>Import JSON</span>
+            <input type="file" id="importJsonInput" accept=".json,application/json" class="hidden" />
+          </label>
+
+          <div class="relative">
+            <button
+              type="button"
+              id="sampleMenuBtn"
+              class="px-2.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 text-xs font-bold transition cursor-pointer"
+            >
+              Sample Data ▾
+            </button>
+            <div id="sampleMenuDropdown" class="hidden absolute right-0 mt-1.5 w-48 bg-white border border-slate-200 rounded-xl shadow-lg py-1 z-30">
+              <button
+                type="button"
+                id="load2026SampleBtn"
+                class="w-full text-left px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-amber-50 cursor-pointer"
+              >
+                Load 2026 Sample Data
+              </button>
+              <button
+                type="button"
+                id="clearSampleBtn"
+                class="w-full text-left px-3.5 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 cursor-pointer"
+              >
+                Clear Sample Data
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Inline Add Year Bar -->
+      <div id="addYearPanel" class="hidden rounded-xl bg-slate-50 border border-slate-300 p-3 flex flex-wrap items-center gap-2">
+        <span class="text-xs font-extrabold text-slate-800">Add Operating Year (2000–2099):</span>
+        <input
+          type="number"
+          id="customYearInput"
+          min="2000"
+          max="2099"
+          placeholder="e.g., 2027"
+          class="no-spin w-28 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-slate-900"
+        />
+        <button type="button" id="saveCustomYearBtn" class="px-3 py-1.5 rounded-lg bg-slate-900 text-amber-300 text-xs font-bold cursor-pointer">
+          Add &amp; Select
+        </button>
+        <button type="button" id="cancelCustomYearBtn" class="px-2.5 py-1.5 rounded-lg bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">
+          Cancel
+        </button>
+      </div>
+
+      <!-- Mode Tabs -->
+      <nav aria-label="Workspace Modules" class="flex flex-wrap items-center gap-2 pt-2.5 border-t border-slate-100">
+        <button type="button" data-suite-tab="footage" class="suite-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer">
+          Footage App
+        </button>
+      </nav>
+    </header>
+
+    <!-- Toast / Feedback Banner -->
+    <div id="suiteBanner" class="hidden rounded-xl border px-4 py-3 text-xs sm:text-sm font-semibold flex items-center justify-between gap-3 shadow-sm">
+      <span id="suiteBannerText"></span>
+      <button type="button" id="closeSuiteBannerBtn" class="font-bold px-1.5 py-0.5 rounded opacity-75 hover:opacity-100 cursor-pointer">✕</button>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- WORKSPACE 1: FOOTAGE INTAKE APP (sr_footage_entries_v1)              -->
+    <!-- ===================================================================== -->
+    <section id="workspace-footage" class="suite-workspace space-y-5">
+      <!-- 4 Clean KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 num-tabular">
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Footage</div>
+          <div id="ftKpiTotal" class="text-2xl font-extrabold text-slate-900 mt-1">0.0 ft</div>
+          <div id="ftKpiEntriesSub" class="text-xs text-slate-500 mt-1">0 entries</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Active Days</div>
+          <div id="ftKpiActiveDays" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
+          <div class="text-xs text-slate-500 mt-1">Distinct dates with ft &gt; 0</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Avg / Active Day</div>
+          <div id="ftKpiAvgDay" class="text-2xl font-extrabold text-slate-900 mt-1">0.0 ft</div>
+          <div class="text-xs text-slate-500 mt-1">Drilling pace</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Downtime Rate</div>
+          <div id="ftKpiDowntimePct" class="text-2xl font-extrabold text-amber-800 mt-1">0.0%</div>
+          <div id="ftKpiDowntimeSub" class="text-xs text-slate-500 mt-1">0 of 0 entries flagged</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Compact Sticky Footage Form -->
+        <div class="lg:col-span-5 lg:sticky lg:top-4 bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3.5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+              <h2 id="ftFormTitle" class="text-base font-extrabold text-slate-900">Footage Intake</h2>
+              <p class="text-xs text-slate-500">Isolated store: <code class="font-mono">sr_footage_entries_v1</code></p>
+            </div>
+            <button type="button" id="ftResetFormBtn" class="text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg cursor-pointer">
+              Reset
+            </button>
+          </div>
+
+          <form id="footageForm" class="space-y-3 num-tabular">
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="ftDate" class="text-xs font-bold text-slate-700">Date *</label>
+                <span id="ftDerivedPill" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">—</span>
+              </div>
+              <input type="date" id="ftDate" min="2000-01-01" max="2099-12-31" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900" />
+            </div>
+
+            <!-- Operator Chips + Add Operator -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="ftOperatorSelect" class="text-xs font-bold text-slate-700">Operator *</label>
+                <div class="flex items-center gap-2.5">
+                  <button type="button" id="ftDeleteOpBtn" class="text-xs font-bold text-red-700 hover:text-red-900 cursor-pointer">Remove</button>
+                  <button type="button" id="ftToggleAddOpBtn" class="text-xs font-bold text-blue-700 hover:text-blue-900 cursor-pointer">+ Add</button>
+                </div>
+              </div>
+              <select id="ftOperatorSelect" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-bold focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"></select>
+              <div id="ftOperatorChips" class="flex flex-wrap gap-1.5 mt-2"></div>
+              <div id="ftAddOpBox" class="hidden mt-2 p-2 rounded-xl bg-blue-50 border border-blue-200 flex gap-2">
+                <input type="text" id="ftNewOpInput" placeholder="New operator name..." class="flex-1 rounded-lg border border-blue-300 bg-white px-2.5 py-1.5 text-xs font-bold focus:outline-none" />
+                <button type="button" id="ftSaveOpBtn" class="px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold cursor-pointer">Add</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="ftDepth" class="block text-xs font-bold text-slate-700 mb-1">Hole Depth (ft)</label>
+                <select id="ftDepth" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-bold focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900">
+                  <option value="1">1 ft</option>
+                  <option value="1.5">1.5 ft</option>
+                  <option value="2">2 ft</option>
+                  <option value="2.5">2.5 ft</option>
+                  <option value="3" selected>3 ft</option>
+                  <option value="3.5">3.5 ft</option>
+                  <option value="4">4 ft</option>
+                  <option value="4.5">4.5 ft</option>
+                  <option value="5">5 ft</option>
+                  <option value="5.5">5.5 ft</option>
+                  <option value="6">6 ft</option>
+                  <option value="8">8 ft</option>
+                  <option value="9">9 ft</option>
+                  <option value="9.5">9.5 ft</option>
+                  <option value="10">10 ft</option>
+                </select>
+              </div>
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label for="ftHoleCount" class="text-xs font-bold text-slate-700">Holes</label>
+                  <button type="button" id="ftApplyHoleCalcBtn" class="text-[11px] font-bold text-emerald-800 hover:underline cursor-pointer">
+                    Apply <span id="ftHoleCalcReadout">0.0 ft</span>
+                  </button>
+                </div>
+                <input type="number" id="ftHoleCount" min="0" step="1" placeholder="0" class="no-spin w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-bold focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900" />
+              </div>
+            </div>
+
+            <div>
+              <label for="ftFootage" class="block text-xs font-bold text-slate-800 mb-1">Footage (ft) *</label>
+              <input type="number" id="ftFootage" step="0.5" min="0" placeholder="0.0" required class="no-spin w-full rounded-xl border-2 border-slate-900 bg-white px-3 py-2 text-base font-extrabold focus:outline-none focus:ring-2 focus:ring-amber-400" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="ftReason" class="block text-xs font-bold text-slate-700 mb-1">Downtime Reason</label>
+                <select id="ftReason" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900">
+                  <option value="None">None</option>
+                  <option value="Bit/Rod Wear">Bit/Rod Wear</option>
+                  <option value="Compressor/Air Drop">Compressor/Air Drop</option>
+                  <option value="Hard Rock/Fractures">Hard Rock/Fractures</option>
+                  <option value="Blasting/Bench Prep">Blasting/Bench Prep</option>
+                  <option value="Crew/Holiday">Crew/Holiday</option>
+                </select>
+              </div>
+              <div>
+                <label for="ftNotes" class="block text-xs font-bold text-slate-700 mb-1">Rig / Face Notes</label>
+                <input type="text" id="ftNotes" placeholder="Bench A, Rig 1..." class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900" />
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 pt-1">
+              <button type="submit" id="ftSubmitBtn" class="flex-1 py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-300 font-extrabold text-sm shadow-sm transition cursor-pointer">
+                Save Footage Entry
+              </button>
+              <button type="button" id="ftCancelEditBtn" class="hidden py-2.5 px-3.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs cursor-pointer">
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Footage Charts, Analytics & Table -->
+        <div class="lg:col-span-7 space-y-5">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h2 class="text-sm font-extrabold text-slate-900">Daily Footage Trend</h2>
+                <span id="ftChartBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">All Years</span>
+              </div>
+              <div class="relative h-52 w-full">
+                <canvas id="footageTrendChart"></canvas>
+                <div id="footageChartFallback" class="hidden h-full flex items-center justify-center text-xs font-semibold text-slate-500">
+                  Chart library unavailable.
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h2 class="text-sm font-extrabold text-slate-900">Depth-Tier Breakdown</h2>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-950">1–10 ft</span>
+              </div>
+              <div class="relative h-52 w-full">
+                <canvas id="footageDepthChart"></canvas>
+                <div id="footageDepthFallback" class="hidden h-full flex items-center justify-center text-xs font-semibold text-slate-500">
+                  Depth chart unavailable.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Analytical Tool 1: Operator Leaderboard & Downtime Breakdown -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3 num-tabular">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Operator Leaderboard &amp; Downtime</h2>
+                <p class="text-xs text-slate-500">Performance &amp; downtime counts for active filter</p>
+              </div>
+              <div id="ftDowntimeChips" class="flex flex-wrap gap-1.5"></div>
+            </div>
+            <div class="overflow-x-auto suite-scroll border border-slate-200 rounded-xl">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+                    <th class="py-2 px-3">Operator</th>
+                    <th class="py-2 px-3 text-right">Total (ft)</th>
+                    <th class="py-2 px-3 text-right">Active Days</th>
+                    <th class="py-2 px-3 text-right">Avg / Day</th>
+                    <th class="py-2 px-3 text-right">Downtime</th>
+                    <th class="py-2 px-3 w-28">Share</th>
+                  </tr>
+                </thead>
+                <tbody id="ftLeaderboardBody" class="divide-y divide-slate-100 text-xs"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Footage Entries Table -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3.5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <h2 class="text-base font-extrabold text-slate-900">Footage Entries</h2>
+                <p id="ftTableCaption" class="text-xs text-slate-500">0 entries</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                <button type="button" id="printFootageReportBtn" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-300 text-xs font-bold cursor-pointer">
+                  Print / PDF Report
+                </button>
+                <button type="button" id="exportFootageCsvBtn" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer">
+                  Export CSV
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label for="ftFilterOperator" class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Operator</label>
+                <select id="ftFilterOperator" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs sm:text-sm font-semibold">
+                  <option value="ALL">All Operators</option>
+                </select>
+              </div>
+              <div>
+                <label for="ftFilterSearch" class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Search</label>
+                <input type="text" id="ftFilterSearch" placeholder="Operator, reason, note..." class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs sm:text-sm" />
+              </div>
+            </div>
+
+            <div class="overflow-x-auto suite-scroll border border-slate-200 rounded-xl">
+              <table class="w-full text-left border-collapse num-tabular">
+                <thead>
+                  <tr class="bg-slate-100 border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-700">
+                    <th class="py-2.5 px-3 whitespace-nowrap">Date</th>
+                    <th class="py-2.5 px-3 whitespace-nowrap">Operator</th>
+                    <th class="py-2.5 px-2.5 text-right whitespace-nowrap">Depth</th>
+                    <th class="py-2.5 px-2.5 text-right whitespace-nowrap">Footage</th>
+                    <th class="py-2.5 px-3 whitespace-nowrap">Reason</th>
+                    <th class="py-2.5 px-3 whitespace-nowrap">Notes</th>
+                    <th class="py-2.5 px-2 text-center whitespace-nowrap">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="footageTableBody" class="divide-y divide-slate-200 text-xs sm:text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Printable / Exported Document Layout -->
+  <div id="printReportSheet" class="hidden max-w-5xl mx-auto p-6 text-slate-900 space-y-6 num-tabular">
+    <div class="flex items-start justify-between border-b-2 border-slate-900 pb-4">
+      <div class="flex items-center gap-3">
+        <span class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-slate-900 text-amber-400 font-extrabold text-sm">
+          SR
+        </span>
+        <div>
+          <h1 class="text-xl font-extrabold tracking-tight text-slate-900">SR Granites — Footage Report</h1>
+          <p id="reportMetaLine" class="text-xs text-slate-600 mt-0.5">Period: All Years • All Months</p>
+        </div>
+      </div>
+      <div class="text-right text-xs text-slate-600">
+        <div class="font-bold text-slate-900">Source Device</div>
+        <div id="reportDeviceTag" class="font-mono">phone_1</div>
+        <div id="reportGeneratedAt" class="mt-0.5"></div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-4 gap-3">
+      <div class="border border-slate-300 rounded-lg p-3">
+        <div class="text-[10px] font-bold uppercase text-slate-500">Total Footage</div>
+        <div id="repKpiTotal" class="text-lg font-extrabold mt-0.5">0.0 ft</div>
+      </div>
+      <div class="border border-slate-300 rounded-lg p-3">
+        <div class="text-[10px] font-bold uppercase text-slate-500">Active Days</div>
+        <div id="repKpiDays" class="text-lg font-extrabold mt-0.5">0</div>
+      </div>
+      <div class="border border-slate-300 rounded-lg p-3">
+        <div class="text-[10px] font-bold uppercase text-slate-500">Avg / Active Day</div>
+        <div id="repKpiAvg" class="text-lg font-extrabold mt-0.5">0.0 ft</div>
+      </div>
+      <div class="border border-slate-300 rounded-lg p-3">
+        <div class="text-[10px] font-bold uppercase text-slate-500">Downtime Rate</div>
+        <div id="repKpiDt" class="text-lg font-extrabold mt-0.5">0.0%</div>
+      </div>
+    </div>
+
+    <div class="space-y-2">
+      <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Operator Summary</h2>
+      <table class="w-full text-left border-collapse border border-slate-300 text-xs">
+        <thead>
+          <tr class="bg-slate-100 border-b border-slate-300">
+            <th class="py-1.5 px-2.5">Operator</th>
+            <th class="py-1.5 px-2.5 text-right">Total (ft)</th>
+            <th class="py-1.5 px-2.5 text-right">Active Days</th>
+            <th class="py-1.5 px-2.5 text-right">Avg / Day</th>
+            <th class="py-1.5 px-2.5 text-right">Downtime</th>
+          </tr>
+        </thead>
+        <tbody id="reportOperatorBody" class="divide-y divide-slate-200"></tbody>
+      </table>
+    </div>
+
+    <div class="space-y-2">
+      <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Drilling Entries</h2>
+      <table class="w-full text-left border-collapse border border-slate-300 text-xs">
+        <thead>
+          <tr class="bg-slate-100 border-b border-slate-300">
+            <th class="py-1.5 px-2.5">Date</th>
+            <th class="py-1.5 px-2.5">Operator</th>
+            <th class="py-1.5 px-2.5 text-right">Footage</th>
+            <th class="py-1.5 px-2.5">Reason</th>
+            <th class="py-1.5 px-2.5">Notes</th>
+          </tr>
+        </thead>
+        <tbody id="reportEntriesBody" class="divide-y divide-slate-200"></tbody>
+      </table>
+    </div>
+
+    <div class="space-y-2">
+      <h2 id="reportAllOperatorsHeading" class="text-xs font-extrabold uppercase tracking-wider text-slate-700">All Operators Total Footage (Selected Dates)</h2>
+      <table class="w-full text-left border-collapse border border-slate-300 text-xs">
+        <thead>
+          <tr class="bg-slate-100 border-b border-slate-300">
+            <th class="py-1.5 px-2.5">Operator</th>
+            <th class="py-1.5 px-2.5 text-right">Total Footage (ft)</th>
+          </tr>
+        </thead>
+        <tbody id="reportAllOperatorsTotalsBody" class="divide-y divide-slate-200"></tbody>
+        <tfoot>
+          <tr class="bg-slate-50 border-t-2 border-slate-900 font-extrabold">
+            <td class="py-1.5 px-2.5">Grand Total</td>
+            <td id="reportAllOperatorsGrandTotal" class="py-1.5 px-2.5 text-right">0.0 ft</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+
+  <!-- Google Drive Sync Config Modal -->
+  <div id="driveConfigModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[1px] flex items-center justify-center p-4 no-print">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Google Drive Sync Settings</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Conflict-safe JSON sync + Google Sheets export layered over <code class="font-mono">localStorage</code></p>
+        </div>
+        <button type="button" id="closeDriveConfigBtn" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs cursor-pointer">✕</button>
+      </div>
+
+      <div class="space-y-3 text-xs sm:text-sm">
+        <div>
+          <label for="driveDeviceTagInput" class="block text-xs font-bold text-slate-700 mb-1">Device / Worker File Tag</label>
+          <input type="text" id="driveDeviceTagInput" placeholder="e.g., phone_1, worker_a" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900" />
+          <p class="text-[11px] text-slate-500 mt-1">
+            JSON sync file: <code id="driveFilePreviewName" class="font-mono text-slate-700">sr_granites_footage_phone_1.json</code> • Sheet export: <code id="driveSheetPreviewName" class="font-mono text-teal-800">SR_Granites_Footage_phone_1</code>
+          </p>
+        </div>
+
+        <div>
+          <label for="driveClientIdInput" class="block text-xs font-bold text-slate-700 mb-1">Google OAuth Client ID *</label>
+          <input type="text" id="driveClientIdInput" placeholder="1234567890-abc.apps.googleusercontent.com" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900" />
+          <p class="text-[11px] text-slate-500 mt-1">
+            Enable Google Drive API in Google Cloud Console and add <code class="font-mono">https://ggangun.github.io</code> to Authorized JavaScript origins.
+          </p>
+        </div>
+
+        <div>
+          <label for="driveFolderIdInput" class="block text-xs font-bold text-slate-700 mb-1">Target Drive Folder ID (Optional)</label>
+          <input type="text" id="driveFolderIdInput" placeholder="Paste Folder ID from /folders/<ID> or leave blank" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900" />
+        </div>
+
+        <div class="flex items-center justify-between rounded-xl bg-slate-50 border border-slate-200 p-3">
+          <div>
+            <div class="text-xs font-bold text-slate-900">Auto-Sync after edits</div>
+            <div class="text-[11px] text-slate-500">Uploads JSON backup when connected (use <strong>Save to Sheets</strong> for Google Sheets)</div>
+          </div>
+          <input type="checkbox" id="driveAutoSyncInput" class="w-4 h-4 accent-slate-900 cursor-pointer" />
+        </div>
+
+        <div class="rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-950">
+          <strong>Local-first fallback:</strong> If offline or before a Client ID is saved, all entries remain safely stored in <code class="font-mono">localStorage</code> and can be exported as JSON or CSV anytime.
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+        <div class="flex items-center gap-2">
+          <button type="button" id="driveTestBtn" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold cursor-pointer">
+            Test Connection
+          </button>
+          <button type="button" id="driveDisconnectBtn" class="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold cursor-pointer">
+            Disconnect
+          </button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="cancelDriveConfigBtn" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">
+            Cancel
+          </button>
+          <button type="button" id="saveDriveConfigBtn" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-300 text-xs font-bold cursor-pointer">
+            Save Config
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const FOOTAGE_STORAGE_KEY = 'sr_footage_entries_v1';
+      const OPERATORS_STORAGE_KEY = 'sr_footage_operators_v1';
+      const OPERATORS_INITIALIZED_KEY = 'sr_footage_operators_initialized_v1';
+      const YEARS_STORAGE_KEY = 'sr_operating_years_v1';
+      const TOMBSTONES_STORAGE_KEY = 'sr_footage_tombstones_v1';
+      const DRIVE_CONFIG_KEY = 'sr_drive_config_v1';
+
+      const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/drive.file';
+
+      const DEFAULT_OPERATORS = ['Murali', 'Srinu', 'Ganesh', 'G Nagaraju', 'V Nagaraju', 'Raju'];
+      const DEFAULT_YEARS = ['2024', '2025', '2026', '2027', '2028'];
+      const DEPTH_TIERS = ['1', '1.5', '2', '2.5', '3', '3.5', '4', '4.5', '5', '5.5', '6', '8', '9', '9.5', '10'];
+
+      function createSampleFootageEntries() {
+        return [
+          { id: 'ft-2026-jan-1', date: '2026-01-03', operator: 'Murali', depth: 2.5, footage: 165.0, reason: 'None', notes: '[2026 Sample] Jan Murali depth grid', updatedAt: 1767398400000 },
+          { id: 'ft-2026-jan-2', date: '2026-01-17', operator: 'Murali', depth: 2, footage: 110.0, reason: 'Hard Rock/Fractures', notes: '[2026 Sample] Jan Day 17 Murali', updatedAt: 1768608000000 },
+          { id: 'ft-2026-mar-1', date: '2026-03-01', operator: 'Murali', depth: 2, footage: 154.0, reason: 'None', notes: '[2026 Sample] Rig 1 • Bench A line', updatedAt: 1772323200000 },
+          { id: 'ft-2026-mar-2', date: '2026-03-02', operator: 'Murali', depth: 2.5, footage: 182.0, reason: 'None', notes: '[2026 Sample] Rig 1 • Splitting face', updatedAt: 1772409600000 },
+          { id: 'ft-2026-mar-3', date: '2026-03-04', operator: 'Ganesh', depth: 3, footage: 160.0, reason: 'None', notes: '[2026 Sample] Rig 2 • 3 ft bench', updatedAt: 1772582400000 },
+          { id: 'ft-2026-mar-4', date: '2026-03-06', operator: 'G Nagaraju', depth: 3.5, footage: 161.0, reason: 'None', notes: '[2026 Sample] Rig 2 • 3.5 ft face', updatedAt: 1772755200000 },
+          { id: 'ft-2026-mar-5', date: '2026-03-10', operator: 'Srinu', depth: 3, footage: 0, reason: 'Crew/Holiday', notes: '[2026 Sample] No drilling logged', updatedAt: 1773100800000 },
+          { id: 'ft-2026-mar-6', date: '2026-03-13', operator: 'Murali', depth: 4, footage: 192.0, reason: 'None', notes: '[2026 Sample] Rig 1 • 4 ft holes', updatedAt: 1773360000000 },
+          { id: 'ft-2026-mar-7', date: '2026-03-17', operator: 'V Nagaraju', depth: 2.5, footage: 120.0, reason: 'Hard Rock/Fractures', notes: '[2026 Sample] Slow seam on Day 17', updatedAt: 1773705600000 },
+          { id: 'ft-2026-mar-8', date: '2026-03-22', operator: 'Raju', depth: 2, footage: 116.0, reason: 'Bit/Rod Wear', notes: '[2026 Sample] Bit change mid-shift', updatedAt: 1774137600000 },
+          { id: 'ft-2026-mar-9', date: '2026-03-26', operator: 'Murali', depth: 9.5, footage: 150.0, reason: 'None', notes: '[2026 Sample] Deep hole cluster', updatedAt: 1774483200000 },
+          { id: 'ft-2026-mar-10', date: '2026-03-30', operator: 'Murali', depth: 2, footage: 184.0, reason: 'None', notes: '[2026 Sample] Month-end bench', updatedAt: 1774828800000 },
+          { id: 'ft-2026-mar-11', date: '2026-03-31', operator: 'Ganesh', depth: 10, footage: 343.0, reason: 'None', notes: '[2026 Sample] Closing depth-grid balance', updatedAt: 1774915200000 }
+        ];
+      }
+
+      let activeTab = 'footage';
+      let globalYear = 'ALL';
+      let globalMonth = 'ALL';
+
+      let operatingYears = [...DEFAULT_YEARS];
+      let footageOperators = [...DEFAULT_OPERATORS];
+      let footageEntries = [];
+      let deletedTombstones = {};
+
+      let editingFootageId = null;
+
+      let driveConfig = {
+        clientId: '',
+        folderId: '',
+        deviceTag: 'phone_1',
+        autoSync: false,
+        lastSyncedAt: '',
+        fileId: '',
+        sheetFileId: ''
+      };
+      let driveAccessToken = null;
+      let driveTokenExpiry = 0;
+      let tokenClient = null;
+      let isSyncing = false;
+      let autoSyncTimer = null;
+
+      let charts = {
+        footageTrend: null,
+        footageDepth: null
+      };
+
+      function extractYear(dateStr) {
+        return dateStr && /^\d{4}-\d{2}-\d{2}/.test(dateStr) ? dateStr.slice(0, 4) : '';
+      }
+
+      function isSampleEntry(entry) {
+        return String(entry?.id || '').includes('-2026-') || String(entry?.notes || '').includes('[2026 Sample]');
+      }
+
+      function loadStores() {
+        try {
+          const rawYears = JSON.parse(localStorage.getItem(YEARS_STORAGE_KEY) || 'null');
+          if (Array.isArray(rawYears) && rawYears.length) {
+            operatingYears = Array.from(new Set([...DEFAULT_YEARS, ...rawYears.map(String)])).sort();
+          }
+        } catch (e) { operatingYears = [...DEFAULT_YEARS]; }
+
+        try {
+          const rawOps = JSON.parse(localStorage.getItem(OPERATORS_STORAGE_KEY) || 'null');
+          const opsInitialized = localStorage.getItem(OPERATORS_INITIALIZED_KEY) === '1';
+          if (Array.isArray(rawOps)) {
+            footageOperators = opsInitialized
+              ? Array.from(new Set(rawOps))
+              : Array.from(new Set([...DEFAULT_OPERATORS, ...rawOps]));
+          }
+        } catch (e) { footageOperators = [...DEFAULT_OPERATORS]; }
+
+        try {
+          const rawFt = localStorage.getItem(FOOTAGE_STORAGE_KEY);
+          footageEntries = rawFt ? JSON.parse(rawFt) : createSampleFootageEntries();
+          if (!Array.isArray(footageEntries)) footageEntries = createSampleFootageEntries();
+        } catch (e) { footageEntries = createSampleFootageEntries(); }
+
+        try {
+          const rawTombs = JSON.parse(localStorage.getItem(TOMBSTONES_STORAGE_KEY) || 'null');
+          if (rawTombs && typeof rawTombs === 'object') {
+            deletedTombstones = rawTombs;
+          }
+        } catch (e) { deletedTombstones = {}; }
+
+        try {
+          const rawCfg = JSON.parse(localStorage.getItem(DRIVE_CONFIG_KEY) || 'null');
+          if (rawCfg && typeof rawCfg === 'object') {
+            driveConfig = { ...driveConfig, ...rawCfg };
+            if (!Object.keys(deletedTombstones).length && rawCfg.tombstones?.footage) {
+              deletedTombstones = rawCfg.tombstones.footage;
+            }
+          }
+        } catch (e) { /* ignore */ }
+
+        const yearSet = new Set(operatingYears);
+        footageEntries.forEach((e) => { const y = extractYear(e.date); if (y) yearSet.add(y); });
+        operatingYears = Array.from(yearSet).sort();
+      }
+
+      function saveFootageStore() {
+        localStorage.setItem(FOOTAGE_STORAGE_KEY, JSON.stringify(footageEntries));
+        localStorage.setItem(OPERATORS_STORAGE_KEY, JSON.stringify(footageOperators));
+        localStorage.setItem(OPERATORS_INITIALIZED_KEY, '1');
+        localStorage.setItem(YEARS_STORAGE_KEY, JSON.stringify(operatingYears));
+        localStorage.setItem(TOMBSTONES_STORAGE_KEY, JSON.stringify(deletedTombstones));
+        scheduleAutoSync();
+      }
+
+      function saveDriveConfig() {
+        localStorage.setItem(DRIVE_CONFIG_KEY, JSON.stringify(driveConfig));
+        localStorage.setItem(TOMBSTONES_STORAGE_KEY, JSON.stringify(deletedTombstones));
+        updateDriveStatusUI();
+      }
+
+      function scheduleAutoSync() {
+        if (!driveConfig.autoSync || !driveConfig.clientId || !hasValidDriveToken()) return;
+        clearTimeout(autoSyncTimer);
+        autoSyncTimer = setTimeout(() => {
+          syncWithGoogleDrive(false);
+        }, 1800);
+      }
+
+      function hasValidDriveToken() {
+        return Boolean(driveAccessToken && Date.now() < driveTokenExpiry - 10000);
+      }
+
+      function sanitizeDeviceTag(tag) {
+        const cleaned = String(tag || '')
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9_-]+/g, '_')
+          .replace(/^_+|_+$/g, '');
+        return cleaned || 'phone_1';
+      }
+
+      function extractDriveFolderId(raw) {
+        const val = String(raw || '').trim();
+        if (!val) return '';
+        const match = val.match(/\/folders\/([a-zA-Z0-9_-]+)/);
+        return match ? match[1] : val;
+      }
+
+      function getDriveBackupFileName(tag = driveConfig.deviceTag) {
+        return `sr_granites_footage_${sanitizeDeviceTag(tag)}.json`;
+      }
+
+      function getDriveSheetName(tag = driveConfig.deviceTag) {
+        return `SR_Granites_Footage_${sanitizeDeviceTag(tag)}`;
+      }
+
+      function updateDriveFilePreview() {
+        const inp = document.getElementById('driveDeviceTagInput');
+        const out = document.getElementById('driveFilePreviewName');
+        const sheetOut = document.getElementById('driveSheetPreviewName');
+        const tag = inp ? inp.value : driveConfig.deviceTag;
+        if (out) out.textContent = getDriveBackupFileName(tag);
+        if (sheetOut) sheetOut.textContent = getDriveSheetName(tag);
+      }
+
+      function updateDriveStatusUI() {
+        const pill = document.getElementById('driveStatusPill');
+        const dot = document.getElementById('driveStatusDot');
+        const text = document.getElementById('driveStatusText');
+        const lastLabel = document.getElementById('driveLastSyncLabel');
+        const connectBtn = document.getElementById('driveConnectBtn');
+
+        if (isSyncing) {
+          pill.className = 'inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-950 border border-amber-300';
+          dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-600 animate-pulse';
+          text.textContent = 'Syncing…';
+        } else if (hasValidDriveToken()) {
+          pill.className = 'inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-900 border border-emerald-300';
+          dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-600';
+          text.textContent = 'Drive Connected';
+          if (connectBtn) connectBtn.textContent = 'Reconnect';
+        } else if (driveConfig.clientId) {
+          pill.className = 'inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-800 border border-slate-300';
+          dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500';
+          text.textContent = 'Token Expired';
+          if (connectBtn) connectBtn.textContent = 'Connect Drive';
+        } else {
+          pill.className = 'inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-300';
+          dot.className = 'w-1.5 h-1.5 rounded-full bg-slate-400';
+          text.textContent = 'Local Only';
+          if (connectBtn) connectBtn.textContent = 'Connect Drive';
+        }
+
+        if (lastLabel) {
+          const fileName = getDriveBackupFileName();
+          if (driveConfig.lastSyncedAt) {
+            const d = new Date(driveConfig.lastSyncedAt);
+            lastLabel.textContent = `Last Drive sync (${fileName}): ${d.toLocaleString()}${driveConfig.autoSync ? ' • Auto-sync ON' : ''}`;
+          } else if (!navigator.onLine) {
+            lastLabel.textContent = 'Offline • Changes saved in localStorage';
+          } else if (!driveConfig.clientId) {
+            lastLabel.textContent = `Local-first • Target file: ${fileName}`;
+          } else {
+            lastLabel.textContent = `Ready to sync ${fileName}`;
+          }
+        }
+
+        const folderId = extractDriveFolderId(driveConfig.folderId);
+        const linkEl = document.getElementById('driveFileLink');
+        if (linkEl) {
+          if (driveConfig.fileId && folderId) {
+            linkEl.href = `https://drive.google.com/file/d/${encodeURIComponent(driveConfig.fileId)}/view`;
+            linkEl.classList.remove('hidden');
+          } else {
+            linkEl.classList.add('hidden');
+          }
+        }
+
+        const sheetLinkEl = document.getElementById('driveSheetLink');
+        if (sheetLinkEl) {
+          if (driveConfig.sheetFileId) {
+            sheetLinkEl.href = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(driveConfig.sheetFileId)}/edit`;
+            sheetLinkEl.classList.remove('hidden');
+          } else {
+            sheetLinkEl.classList.add('hidden');
+          }
+        }
+      }
+
+      function requestDriveToken(onSuccess) {
+        if (!driveConfig.clientId) {
+          openDriveConfigModal();
+          showBanner('Paste your Google OAuth Client ID in Config first.', 'warning');
+          return;
+        }
+        if (!window.google?.accounts?.oauth2) {
+          showBanner('Google Identity Services did not load. Check connection or use JSON/CSV export.', 'warning');
+          return;
+        }
+        try {
+          if (!tokenClient) {
+            tokenClient = window.google.accounts.oauth2.initTokenClient({
+              client_id: driveConfig.clientId.trim(),
+              scope: DRIVE_SCOPE,
+              callback: (resp) => {
+                if (resp?.error) {
+                  showBanner(`Google auth error: ${resp.error}`, 'warning');
+                  return;
+                }
+                driveAccessToken = resp.access_token;
+                driveTokenExpiry = Date.now() + (Number(resp.expires_in) || 3600) * 1000;
+                updateDriveStatusUI();
+                showBanner('Connected to Google Drive.', 'success');
+                if (typeof tokenClient._onSuccess === 'function') {
+                  const cb = tokenClient._onSuccess;
+                  tokenClient._onSuccess = null;
+                  cb();
+                }
+              }
+            });
+          }
+          tokenClient._onSuccess = onSuccess || null;
+          tokenClient.requestAccessToken({ prompt: hasValidDriveToken() ? '' : 'consent' });
+        } catch (err) {
+          showBanner(`Could not start Google sign-in: ${err.message || err}`, 'warning');
+        }
+      }
+
+      async function driveRequest(url, options = {}) {
+        const res = await fetch(url, {
+          ...options,
+          headers: {
+            Authorization: `Bearer ${driveAccessToken}`,
+            ...(options.headers || {})
+          }
+        });
+        if (!res.ok) {
+          const txt = await res.text().catch(() => '');
+          throw new Error(`Drive API ${res.status}: ${txt.slice(0, 140)}`);
+        }
+        return res;
+      }
+
+      async function verifyFolderAccess(folderId) {
+        const url = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(folderId)}?fields=id,name&supportsAllDrives=true`;
+        const res = await driveRequest(url);
+        return res.json();
+      }
+
+      async function findDriveBackupFile() {
+        const folderId = extractDriveFolderId(driveConfig.folderId);
+        const fileName = getDriveBackupFileName();
+        const escapedName = fileName.replace(/'/g, "\\'");
+
+        if (folderId) {
+          await verifyFolderAccess(folderId);
+          const q = `name = '${escapedName}' and '${folderId}' in parents and trashed = false`;
+          const url = `https://www.googleapis.com/drive/v3/files?corpora=allDrives&includeItemsFromAllDrives=true&supportsAllDrives=true&q=${encodeURIComponent(q)}&fields=files(id,name,modifiedTime)`;
+          const res = await driveRequest(url);
+          const data = await res.json();
+          if (data.files?.[0]) return data.files[0];
+
+          if (driveConfig.fileId) {
+            try {
+              const check = await driveRequest(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(driveConfig.fileId)}?fields=id,name,trashed&supportsAllDrives=true`);
+              const meta = await check.json();
+              if (meta?.id && !meta.trashed) return meta;
+            } catch (e) {
+              driveConfig.fileId = '';
+            }
+          }
+          return null;
+        }
+
+        const q = `name = '${escapedName}' and trashed = false`;
+        const url = `https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${encodeURIComponent(q)}&fields=files(id,name,modifiedTime)`;
+        const res = await driveRequest(url);
+        const data = await res.json();
+        return data.files?.[0] || null;
+      }
+
+      function mergeEntriesById(localList, remoteList, tombstones = {}) {
+        const map = new Map();
+        const ingest = (item) => {
+          if (!item || !item.id) return;
+          const deletedAt = tombstones[item.id] || 0;
+          const ts = Number(item.updatedAt) || 0;
+          if (deletedAt && deletedAt >= ts) return;
+          const prev = map.get(item.id);
+          if (!prev || (Number(prev.updatedAt) || 0) <= ts) {
+            map.set(item.id, { ...item, updatedAt: ts || Date.now() });
+          }
+        };
+        (remoteList || []).forEach(ingest);
+        (localList || []).forEach(ingest);
+        return Array.from(map.values());
+      }
+
+      function formatDriveError(err) {
+        const msg = String(err?.message || err || '');
+        if (msg.includes('Drive API 404')) {
+          return 'Folder or file not found (404). Check the Target Drive Folder ID in Config (or leave it blank to use appDataFolder) and confirm your account has Editor access.';
+        }
+        return `Drive sync failed (${msg}). Local data is intact.`;
+      }
+
+      function buildFootageCsvLines() {
+        const rows = getFilteredFootage();
+        const lines = [['Year', 'Date', 'Operator', 'Hole_Depth_ft', 'Footage_ft', 'Reason_Code', 'Notes'].map(csvCell).join(',')];
+        let grandTotalFt = 0;
+        const totalsByOp = new Map();
+        footageOperators.forEach((op) => totalsByOp.set(op, 0));
+
+        rows.forEach((r) => {
+          const ft = Number(r.footage) || 0;
+          grandTotalFt += ft;
+          const op = r.operator || 'Unknown';
+          totalsByOp.set(op, (totalsByOp.get(op) || 0) + ft);
+          lines.push([extractYear(r.date), r.date, r.operator, r.depth ?? '', ft.toFixed(1), r.reason, r.notes].map(csvCell).join(','));
+        });
+
+        lines.push('');
+        lines.push([`All Operators Total Footage (${getPeriodLabel()})`, 'Total_Footage_ft'].map(csvCell).join(','));
+        Array.from(totalsByOp.entries())
+          .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+          .forEach(([op, ftSum]) => {
+            lines.push([op, ftSum.toFixed(1)].map(csvCell).join(','));
+          });
+        lines.push(['Grand Total', grandTotalFt.toFixed(1)].map(csvCell).join(','));
+        return { lines, rowCount: rows.length };
+      }
+
+      async function saveToGoogleSheets(interactiveAuth = true) {
+        if (!navigator.onLine) {
+          showBanner('You are offline. Cannot save to Google Sheets.', 'warning');
+          return;
+        }
+        if (!hasValidDriveToken()) {
+          if (interactiveAuth) {
+            requestDriveToken(() => saveToGoogleSheets(false));
+          } else {
+            showBanner('Connect Google Drive first to save to Sheets.', 'warning');
+          }
+          return;
+        }
+        if (isSyncing) return;
+        isSyncing = true;
+        updateDriveStatusUI();
+
+        try {
+          const folderId = extractDriveFolderId(driveConfig.folderId);
+          if (folderId) {
+            await verifyFolderAccess(folderId);
+          }
+
+          const { lines, rowCount } = buildFootageCsvLines();
+          const csvContent = lines.join('\n');
+          const sheetName = getDriveSheetName();
+
+          const metadata = {
+            name: sheetName,
+            mimeType: 'application/vnd.google-apps.spreadsheet'
+          };
+          if (folderId) {
+            metadata.parents = [folderId];
+          }
+
+          const boundary = 'sr_granites_sheets_' + Date.now();
+          const body =
+            `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n` +
+            `--${boundary}\r\nContent-Type: text/csv; charset=UTF-8\r\n\r\n${csvContent}\r\n` +
+            `--${boundary}--`;
+
+          const uploadUrl = 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true';
+          const res = await driveRequest(uploadUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
+            body
+          });
+          const created = await res.json();
+
+          driveConfig.folderId = folderId;
+          driveConfig.sheetFileId = created?.id || driveConfig.sheetFileId || '';
+          saveDriveConfig();
+          showBanner(`Saved ${rowCount} footage rows + operator totals to Google Sheet "${sheetName}".`, 'success');
+        } catch (err) {
+          showBanner(formatDriveError(err), 'warning');
+        } finally {
+          isSyncing = false;
+          updateDriveStatusUI();
+        }
+      }
+
+      async function syncWithGoogleDrive(interactiveAuth = true) {
+        if (!navigator.onLine) {
+          showBanner('You are offline. Data remains saved in localStorage.', 'warning');
+          updateDriveStatusUI();
+          return;
+        }
+        if (!hasValidDriveToken()) {
+          if (interactiveAuth) {
+            requestDriveToken(() => syncWithGoogleDrive(false));
+          } else {
+            showBanner('Connect Google Drive first to sync.', 'warning');
+          }
+          return;
+        }
+        if (isSyncing) return;
+        isSyncing = true;
+        updateDriveStatusUI();
+
+        try {
+          const existing = await findDriveBackupFile();
+          let remotePayload = null;
+          if (existing?.id) {
+            const dl = await driveRequest(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(existing.id)}?alt=media&supportsAllDrives=true`);
+            remotePayload = await dl.json();
+          }
+
+          const mergedTombstones = {
+            ...(remotePayload?.sr_footage_tombstones_v1 || remotePayload?.tombstones?.footage || {}),
+            ...(deletedTombstones || {})
+          };
+          deletedTombstones = mergedTombstones;
+
+          footageEntries = mergeEntriesById(footageEntries, remotePayload?.sr_footage_entries_v1, mergedTombstones);
+          const remoteOps = Array.isArray(remotePayload?.sr_footage_operators_v1) ? remotePayload.sr_footage_operators_v1 : null;
+          footageOperators = remoteOps
+            ? Array.from(new Set([...(footageOperators || []), ...remoteOps]))
+            : Array.from(new Set([...DEFAULT_OPERATORS, ...(footageOperators || [])]));
+          operatingYears = Array.from(new Set([...DEFAULT_YEARS, ...(operatingYears || []), ...(remotePayload?.sr_operating_years_v1 || [])])).sort();
+
+          localStorage.setItem(FOOTAGE_STORAGE_KEY, JSON.stringify(footageEntries));
+          localStorage.setItem(OPERATORS_STORAGE_KEY, JSON.stringify(footageOperators));
+          localStorage.setItem(OPERATORS_INITIALIZED_KEY, '1');
+          localStorage.setItem(YEARS_STORAGE_KEY, JSON.stringify(operatingYears));
+          localStorage.setItem(TOMBSTONES_STORAGE_KEY, JSON.stringify(deletedTombstones));
+
+          const payload = {
+            version: 1,
+            syncedAt: new Date().toISOString(),
+            sr_operating_years_v1: operatingYears,
+            sr_footage_operators_v1: footageOperators,
+            sr_footage_entries_v1: footageEntries,
+            sr_footage_tombstones_v1: deletedTombstones
+          };
+
+          const folderId = extractDriveFolderId(driveConfig.folderId);
+          const fileName = getDriveBackupFileName();
+          const boundary = 'sr_granites_boundary_' + Date.now();
+          const metadata = existing?.id
+            ? { name: fileName }
+            : {
+                name: fileName,
+                parents: folderId ? [folderId] : ['appDataFolder']
+              };
+
+          const body =
+            `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n` +
+            `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(payload)}\r\n` +
+            `--${boundary}--`;
+
+          const uploadUrl = existing?.id
+            ? `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(existing.id)}?uploadType=multipart&supportsAllDrives=true`
+            : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true';
+
+          const uploadRes = await driveRequest(uploadUrl, {
+            method: existing?.id ? 'PATCH' : 'POST',
+            headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
+            body
+          });
+          const uploadedFile = await uploadRes.json().catch(() => ({}));
+
+          driveConfig.folderId = folderId;
+          driveConfig.fileId = uploadedFile?.id || existing?.id || driveConfig.fileId || '';
+          driveConfig.lastSyncedAt = new Date().toISOString();
+          saveDriveConfig();
+          renderYearSelector();
+          renderOperatorControls();
+          renderActiveWorkspace();
+          showBanner(`Synced ${fileName} with Google Drive.`, 'success');
+        } catch (err) {
+          showBanner(formatDriveError(err), 'warning');
+        } finally {
+          isSyncing = false;
+          updateDriveStatusUI();
+        }
+      }
+
+      async function pullFromGoogleDrive(interactiveAuth = true) {
+        if (!navigator.onLine) {
+          showBanner('You are offline. Cannot pull from Google Drive.', 'warning');
+          return;
+        }
+        if (!hasValidDriveToken()) {
+          if (interactiveAuth) {
+            requestDriveToken(() => pullFromGoogleDrive(false));
+          } else {
+            showBanner('Connect Google Drive first to pull backup.', 'warning');
+          }
+          return;
+        }
+        isSyncing = true;
+        updateDriveStatusUI();
+        try {
+          const fileName = getDriveBackupFileName();
+          const existing = await findDriveBackupFile();
+          if (!existing?.id) {
+            showBanner(`No ${fileName} found on Drive yet. Run Sync Now first.`, 'info');
+            return;
+          }
+          driveConfig.fileId = existing.id;
+          const dl = await driveRequest(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(existing.id)}?alt=media&supportsAllDrives=true`);
+          const remotePayload = await dl.json();
+          const remoteTombs = remotePayload?.sr_footage_tombstones_v1 || {};
+          deletedTombstones = { ...remoteTombs, ...deletedTombstones };
+          footageEntries = mergeEntriesById(footageEntries, remotePayload?.sr_footage_entries_v1, deletedTombstones);
+          const remoteOps = Array.isArray(remotePayload?.sr_footage_operators_v1) ? remotePayload.sr_footage_operators_v1 : null;
+          footageOperators = remoteOps
+            ? Array.from(new Set([...(footageOperators || []), ...remoteOps]))
+            : Array.from(new Set([...DEFAULT_OPERATORS, ...(footageOperators || [])]));
+          operatingYears = Array.from(new Set([...DEFAULT_YEARS, ...(operatingYears || []), ...(remotePayload?.sr_operating_years_v1 || [])])).sort();
+          driveConfig.lastSyncedAt = new Date().toISOString();
+          saveDriveConfig();
+          localStorage.setItem(FOOTAGE_STORAGE_KEY, JSON.stringify(footageEntries));
+          localStorage.setItem(OPERATORS_STORAGE_KEY, JSON.stringify(footageOperators));
+          localStorage.setItem(OPERATORS_INITIALIZED_KEY, '1');
+          localStorage.setItem(YEARS_STORAGE_KEY, JSON.stringify(operatingYears));
+          renderYearSelector();
+          renderOperatorControls();
+          renderActiveWorkspace();
+          showBanner(`Pulled and merged ${fileName} from Google Drive.`, 'success');
+        } catch (err) {
+          showBanner(formatDriveError(err), 'warning');
+        } finally {
+          isSyncing = false;
+          updateDriveStatusUI();
+        }
+      }
+
+      async function testDriveConnection() {
+        const inputClientId = (document.getElementById('driveClientIdInput')?.value || '').trim();
+        const inputFolderId = extractDriveFolderId(document.getElementById('driveFolderIdInput')?.value || '');
+        if (inputClientId) {
+          driveConfig.clientId = inputClientId;
+          driveConfig.folderId = inputFolderId;
+          saveDriveConfig();
+        }
+        if (!hasValidDriveToken()) {
+          requestDriveToken(() => testDriveConnection());
+          return;
+        }
+        try {
+          const res = await driveRequest('https://www.googleapis.com/drive/v3/about?fields=user(displayName,emailAddress)');
+          const info = await res.json();
+          const who = info?.user?.emailAddress || info?.user?.displayName || 'Google Account';
+          if (inputFolderId) {
+            const folderMeta = await verifyFolderAccess(inputFolderId);
+            showBanner(`Drive OK (${who}) • Folder: ${folderMeta?.name || inputFolderId}.`, 'success');
+          } else {
+            showBanner(`Drive connection OK (${who}) • Using appDataFolder.`, 'success');
+          }
+        } catch (err) {
+          showBanner(formatDriveError(err), 'warning');
+        }
+      }
+
+      function openDriveConfigModal() {
+        document.getElementById('driveDeviceTagInput').value = sanitizeDeviceTag(driveConfig.deviceTag);
+        document.getElementById('driveClientIdInput').value = driveConfig.clientId || '';
+        document.getElementById('driveFolderIdInput').value = driveConfig.folderId || '';
+        document.getElementById('driveAutoSyncInput').checked = Boolean(driveConfig.autoSync);
+        updateDriveFilePreview();
+        document.getElementById('driveConfigModal')?.classList.remove('hidden');
+      }
+
+      function closeDriveConfigModal() {
+        document.getElementById('driveConfigModal')?.classList.add('hidden');
+      }
+
+      function renderYearSelector() {
+        const sel = document.getElementById('globalYearFilter');
+        if (!sel) return;
+        sel.innerHTML = '<option value="ALL">All Years</option>';
+        operatingYears.forEach((y) => {
+          const opt = document.createElement('option');
+          opt.value = y;
+          opt.textContent = y;
+          opt.selected = globalYear === y;
+          sel.appendChild(opt);
+        });
+        sel.value = globalYear;
+      }
+
+      function matchesYearMonth(dateStr) {
+        if (!dateStr) return false;
+        const y = extractYear(dateStr);
+        const mm = dateStr.slice(5, 7);
+        if (globalYear !== 'ALL' && y !== globalYear) return false;
+        if (globalMonth !== 'ALL' && mm !== globalMonth) return false;
+        return true;
+      }
+
+      function getPeriodLabel() {
+        const mNames = {
+          '01': 'Jan', '02': 'Feb', '03': 'Mar', '04': 'Apr', '05': 'May', '06': 'Jun',
+          '07': 'Jul', '08': 'Aug', '09': 'Sep', '10': 'Oct', '11': 'Nov', '12': 'Dec'
+        };
+        return `${globalYear === 'ALL' ? 'All Years' : globalYear} • ${globalMonth === 'ALL' ? 'All Months' : mNames[globalMonth] || globalMonth}`;
+      }
+
+      function updateDerivedPills() {
+        const ftD = document.getElementById('ftDate')?.value || '';
+        const ftPill = document.getElementById('ftDerivedPill');
+        if (ftPill) ftPill.textContent = ftD ? `${extractYear(ftD)}-${ftD.slice(5, 7)}` : '—';
+      }
+
+      function showBanner(msg, tone = 'info') {
+        const el = document.getElementById('suiteBanner');
+        const txt = document.getElementById('suiteBannerText');
+        if (!el || !txt) return;
+        el.className = 'rounded-xl border px-4 py-3 text-xs sm:text-sm font-semibold flex items-center justify-between gap-3 shadow-sm ';
+        if (tone === 'success') el.className += 'bg-emerald-50 border-emerald-300 text-emerald-950';
+        else if (tone === 'warning') el.className += 'bg-amber-50 border-amber-300 text-amber-950';
+        else el.className += 'bg-slate-900 border-slate-800 text-white';
+        txt.textContent = msg;
+        el.classList.remove('hidden');
+      }
+
+      function escapeHtml(s) {
+        return String(s || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function fmtNum(n, dec = 1) {
+        return (Number(n) || 0).toLocaleString('en-US', {
+          minimumFractionDigits: dec,
+          maximumFractionDigits: dec
+        });
+      }
+
+      function csvCell(v) {
+        const s = v === undefined || v === null ? '' : String(v);
+        return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      }
+
+      function downloadText(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      function buildPrintableReport() {
+        const rows = getFilteredFootage();
+        let totalFt = 0;
+        let downtimeCount = 0;
+        const activeDays = new Set();
+        const opStats = new Map();
+
+        rows.forEach((r) => {
+          const ft = Number(r.footage) || 0;
+          totalFt += ft;
+          if (ft > 0 && r.date) activeDays.add(r.date);
+          const reason = r.reason || 'None';
+          if (reason !== 'None') downtimeCount += 1;
+          const op = r.operator || 'Unknown';
+          if (!opStats.has(op)) opStats.set(op, { ft: 0, days: new Set(), downtime: 0 });
+          const st = opStats.get(op);
+          st.ft += ft;
+          if (ft > 0 && r.date) st.days.add(r.date);
+          if (reason !== 'None') st.downtime += 1;
+        });
+
+        const avgDay = activeDays.size > 0 ? totalFt / activeDays.size : 0;
+        const dtPct = rows.length > 0 ? (downtimeCount / rows.length) * 100 : 0;
+        const opFilter = document.getElementById('ftFilterOperator')?.value || 'ALL';
+        const q = (document.getElementById('ftFilterSearch')?.value || '').trim();
+
+        document.getElementById('reportMetaLine').textContent =
+          `Period: ${getPeriodLabel()} • Operator: ${opFilter === 'ALL' ? 'All' : opFilter}${q ? ` • Search: "${q}"` : ''}`;
+        document.getElementById('reportDeviceTag').textContent = sanitizeDeviceTag(driveConfig.deviceTag);
+        document.getElementById('reportGeneratedAt').textContent = `Generated: ${new Date().toLocaleString()}`;
+
+        document.getElementById('repKpiTotal').textContent = `${fmtNum(totalFt, 1)} ft`;
+        document.getElementById('repKpiDays').textContent = String(activeDays.size);
+        document.getElementById('repKpiAvg').textContent = `${fmtNum(avgDay, 1)} ft`;
+        document.getElementById('repKpiDt').textContent = `${fmtNum(dtPct, 1)}%`;
+
+        const opBody = document.getElementById('reportOperatorBody');
+        opBody.innerHTML = '';
+        const rankedOps = Array.from(opStats.entries()).sort((a, b) => b[1].ft - a[1].ft);
+        if (!rankedOps.length) {
+          opBody.innerHTML = '<tr><td colspan="5" class="py-2.5 px-2.5 text-center text-slate-500">No operator data.</td></tr>';
+        } else {
+          rankedOps.forEach(([op, st]) => {
+            const opAvg = st.days.size > 0 ? st.ft / st.days.size : 0;
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td class="py-1.5 px-2.5 font-bold">${escapeHtml(op)}</td>
+              <td class="py-1.5 px-2.5 text-right font-bold">${fmtNum(st.ft, 1)}</td>
+              <td class="py-1.5 px-2.5 text-right">${st.days.size}</td>
+              <td class="py-1.5 px-2.5 text-right">${fmtNum(opAvg, 1)}</td>
+              <td class="py-1.5 px-2.5 text-right">${st.downtime}</td>
+            `;
+            opBody.appendChild(tr);
+          });
+        }
+
+        const entBody = document.getElementById('reportEntriesBody');
+        entBody.innerHTML = '';
+        if (!rows.length) {
+          entBody.innerHTML = '<tr><td colspan="5" class="py-3 px-2.5 text-center text-slate-500">No entries match the current filter.</td></tr>';
+        } else {
+          rows.forEach((r) => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td class="py-1.5 px-2.5 whitespace-nowrap">${escapeHtml(r.date)}</td>
+              <td class="py-1.5 px-2.5 font-semibold">${escapeHtml(r.operator)}</td>
+              <td class="py-1.5 px-2.5 text-right font-bold">${fmtNum(r.footage, 1)}</td>
+              <td class="py-1.5 px-2.5">${escapeHtml(r.reason || 'None')}</td>
+              <td class="py-1.5 px-2.5">${escapeHtml(r.notes || '—')}</td>
+            `;
+            entBody.appendChild(tr);
+          });
+        }
+
+        const allOpsHeading = document.getElementById('reportAllOperatorsHeading');
+        if (allOpsHeading) {
+          allOpsHeading.textContent = `All Operators Total Footage (${getPeriodLabel()})`;
+        }
+
+        const allOpsBody = document.getElementById('reportAllOperatorsTotalsBody');
+        const grandTotalEl = document.getElementById('reportAllOperatorsGrandTotal');
+        if (allOpsBody) {
+          allOpsBody.innerHTML = '';
+          const totalsByOp = new Map();
+          footageOperators.forEach((op) => totalsByOp.set(op, 0));
+          rows.forEach((r) => {
+            const op = r.operator || 'Unknown';
+            totalsByOp.set(op, (totalsByOp.get(op) || 0) + (Number(r.footage) || 0));
+          });
+
+          const entries = Array.from(totalsByOp.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+          if (!entries.length) {
+            allOpsBody.innerHTML = '<tr><td colspan="2" class="py-2.5 px-2.5 text-center text-slate-500">No operators recorded.</td></tr>';
+          } else {
+            entries.forEach(([op, ftSum]) => {
+              const tr = document.createElement('tr');
+              tr.innerHTML = `
+                <td class="py-1.5 px-2.5 font-semibold">${escapeHtml(op)}</td>
+                <td class="py-1.5 px-2.5 text-right font-bold">${fmtNum(ftSum, 1)} ft</td>
+              `;
+              allOpsBody.appendChild(tr);
+            });
+          }
+          if (grandTotalEl) {
+            grandTotalEl.textContent = `${fmtNum(totalFt, 1)} ft`;
+          }
+        }
+      }
+
+      function switchTab(tabName) {
+        activeTab = tabName;
+        document.querySelectorAll('.suite-tab-btn').forEach((btn) => {
+          const isAct = btn.getAttribute('data-suite-tab') === tabName;
+          btn.className = `suite-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer ${
+            isAct ? 'bg-slate-900 text-amber-300 shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+          }`;
+        });
+        document.getElementById('workspace-footage')?.classList.toggle('hidden', tabName !== 'footage');
+        renderActiveWorkspace();
+      }
+
+      function renderOperatorControls() {
+        const sel = document.getElementById('ftOperatorSelect');
+        const chips = document.getElementById('ftOperatorChips');
+        const filterSel = document.getElementById('ftFilterOperator');
+        const currentOp = sel && sel.value ? sel.value : footageOperators[0] || '';
+        const currentFilter = filterSel ? filterSel.value : 'ALL';
+
+        if (sel) {
+          sel.innerHTML = '';
+          if (!footageOperators.length) {
+            const o = document.createElement('option');
+            o.value = '';
+            o.textContent = 'No operators — click + Add';
+            sel.appendChild(o);
+          } else {
+            footageOperators.forEach((op) => {
+              const o = document.createElement('option');
+              o.value = op;
+              o.textContent = op;
+              o.selected = op === currentOp;
+              sel.appendChild(o);
+            });
+          }
+        }
+        if (chips) {
+          chips.innerHTML = '';
+          footageOperators.forEach((op) => {
+            const active = (sel ? sel.value : currentOp) === op;
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = op;
+            b.className = `px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer ${
+              active ? 'bg-slate-900 text-amber-300 border-slate-900' : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'
+            }`;
+            b.addEventListener('click', () => {
+              if (sel) sel.value = op;
+              renderOperatorControls();
+            });
+            chips.appendChild(b);
+          });
+        }
+        if (filterSel) {
+          filterSel.innerHTML = '<option value="ALL">All Operators</option>';
+          footageOperators.forEach((op) => {
+            const o = document.createElement('option');
+            o.value = op;
+            o.textContent = op;
+            o.selected = op === currentFilter;
+            filterSel.appendChild(o);
+          });
+        }
+      }
+
+      function updateHoleCalc() {
+        const holes = parseFloat(document.getElementById('ftHoleCount')?.value) || 0;
+        const depth = parseFloat(document.getElementById('ftDepth')?.value) || 0;
+        const calc = holes * depth;
+        const out = document.getElementById('ftHoleCalcReadout');
+        if (out) out.textContent = `${fmtNum(calc, 1)} ft`;
+        return calc;
+      }
+
+      function getFilteredFootage() {
+        const opFilter = document.getElementById('ftFilterOperator')?.value || 'ALL';
+        const q = (document.getElementById('ftFilterSearch')?.value || '').trim().toLowerCase();
+        return footageEntries
+          .filter((e) => {
+            if (!matchesYearMonth(e.date)) return false;
+            if (opFilter !== 'ALL' && e.operator !== opFilter) return false;
+            if (q && !`${e.date} ${e.operator} ${e.depth} ${e.footage} ${e.reason} ${e.notes}`.toLowerCase().includes(q)) return false;
+            return true;
+          })
+          .slice()
+          .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      }
+
+      function rebuildChart(key, canvasId, fallbackId, config) {
+        const canvas = document.getElementById(canvasId);
+        const fallback = document.getElementById(fallbackId);
+        if (typeof Chart === 'undefined' || !canvas) {
+          canvas?.classList.add('hidden');
+          fallback?.classList.remove('hidden');
+          return;
+        }
+        canvas.classList.remove('hidden');
+        fallback?.classList.add('hidden');
+        if (charts[key]) charts[key].destroy();
+        charts[key] = new Chart(canvas.getContext('2d'), config);
+      }
+
+      function renderFootageWorkspace() {
+        const rows = getFilteredFootage();
+        let totalFt = 0;
+        let downtimeCount = 0;
+        const activeDays = new Set();
+        const opStats = new Map();
+        const reasonCounts = new Map();
+
+        rows.forEach((r) => {
+          const ft = Number(r.footage) || 0;
+          totalFt += ft;
+          if (ft > 0 && r.date) activeDays.add(r.date);
+          const reason = r.reason || 'None';
+          if (reason !== 'None') {
+            downtimeCount += 1;
+            reasonCounts.set(reason, (reasonCounts.get(reason) || 0) + 1);
+          }
+          const op = r.operator || 'Unknown';
+          if (!opStats.has(op)) opStats.set(op, { ft: 0, days: new Set(), downtime: 0 });
+          const st = opStats.get(op);
+          st.ft += ft;
+          if (ft > 0 && r.date) st.days.add(r.date);
+          if (reason !== 'None') st.downtime += 1;
+        });
+
+        const avgDay = activeDays.size > 0 ? totalFt / activeDays.size : 0;
+        const dtPct = rows.length > 0 ? (downtimeCount / rows.length) * 100 : 0;
+
+        document.getElementById('ftKpiTotal').textContent = `${fmtNum(totalFt, 1)} ft`;
+        document.getElementById('ftKpiEntriesSub').textContent = `${rows.length} ${rows.length === 1 ? 'entry' : 'entries'}`;
+        document.getElementById('ftKpiActiveDays').textContent = String(activeDays.size);
+        document.getElementById('ftKpiAvgDay').textContent = `${fmtNum(avgDay, 1)} ft`;
+        document.getElementById('ftKpiDowntimePct').textContent = `${fmtNum(dtPct, 1)}%`;
+        document.getElementById('ftKpiDowntimeSub').textContent = `${downtimeCount} of ${rows.length} flagged`;
+        document.getElementById('ftChartBadge').textContent = getPeriodLabel();
+        document.getElementById('ftTableCaption').textContent = `${rows.length} entries • ${getPeriodLabel()}`;
+
+        const chipsWrap = document.getElementById('ftDowntimeChips');
+        chipsWrap.innerHTML = '';
+        Array.from(reasonCounts.entries())
+          .sort((a, b) => b[1] - a[1])
+          .forEach(([reason, cnt]) => {
+            const sp = document.createElement('span');
+            sp.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-950 border border-amber-200';
+            sp.textContent = `${reason}: ${cnt}`;
+            chipsWrap.appendChild(sp);
+          });
+
+        const lbBody = document.getElementById('ftLeaderboardBody');
+        lbBody.innerHTML = '';
+        const rankedOps = Array.from(opStats.entries()).sort((a, b) => b[1].ft - a[1].ft);
+        if (!rankedOps.length) {
+          lbBody.innerHTML = '<tr><td colspan="6" class="py-4 text-center text-slate-500">No operator data for filter.</td></tr>';
+        } else {
+          rankedOps.forEach(([op, st]) => {
+            const share = totalFt > 0 ? (st.ft / totalFt) * 100 : 0;
+            const opAvg = st.days.size > 0 ? st.ft / st.days.size : 0;
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td class="py-2 px-3 font-bold text-slate-900">${escapeHtml(op)}</td>
+              <td class="py-2 px-3 text-right font-extrabold">${fmtNum(st.ft, 1)}</td>
+              <td class="py-2 px-3 text-right text-slate-700">${st.days.size}</td>
+              <td class="py-2 px-3 text-right text-slate-700">${fmtNum(opAvg, 1)}</td>
+              <td class="py-2 px-3 text-right ${st.downtime ? 'text-amber-800 font-bold' : 'text-slate-400'}">${st.downtime}</td>
+              <td class="py-2 px-3">
+                <div class="flex items-center gap-1.5">
+                  <div class="flex-1 h-2 rounded-full bg-slate-100 overflow-hidden">
+                    <div class="h-full bg-slate-900 rounded-full" style="width:${Math.min(100, share).toFixed(1)}%"></div>
+                  </div>
+                  <span class="text-[11px] font-bold text-slate-600 w-9 text-right">${share.toFixed(0)}%</span>
+                </div>
+              </td>
+            `;
+            lbBody.appendChild(tr);
+          });
+        }
+
+        const byDate = new Map();
+        const byDepth = new Map();
+        DEPTH_TIERS.forEach((d) => byDepth.set(d, 0));
+        rows.forEach((r) => {
+          const ft = Number(r.footage) || 0;
+          byDate.set(r.date, (byDate.get(r.date) || 0) + ft);
+          const dk = String(r.depth ?? '');
+          byDepth.set(dk, (byDepth.get(dk) || 0) + ft);
+        });
+        const labels = Array.from(byDate.keys()).sort();
+
+        rebuildChart('footageTrend', 'footageTrendChart', 'footageChartFallback', {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [{
+              label: 'Footage (ft)',
+              data: labels.map((d) => Number(byDate.get(d).toFixed(1))),
+              borderColor: '#0f172a',
+              backgroundColor: 'rgba(15, 23, 42, 0.12)',
+              fill: true,
+              tension: 0.25,
+              pointRadius: 2.5
+            }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+        });
+
+        rebuildChart('footageDepth', 'footageDepthChart', 'footageDepthFallback', {
+          type: 'bar',
+          data: {
+            labels: DEPTH_TIERS.map((d) => `${d} ft`),
+            datasets: [{
+              label: 'Footage (ft)',
+              data: DEPTH_TIERS.map((d) => Number((byDepth.get(d) || 0).toFixed(1))),
+              backgroundColor: 'rgba(15, 23, 42, 0.85)',
+              borderRadius: 4
+            }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+        });
+
+        const tbody = document.getElementById('footageTableBody');
+        tbody.innerHTML = '';
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="7" class="py-7 text-center text-slate-500">No footage entries for current filter.</td></tr>';
+          return;
+        }
+        rows.forEach((r) => {
+          const sampleBadge = isSampleEntry(r)
+            ? '<span class="ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600" title="2026 sample record">Sample</span>'
+            : '';
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-50';
+          tr.innerHTML = `
+            <td class="py-2.5 px-3 whitespace-nowrap font-semibold">${escapeHtml(r.date)}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap font-bold">${escapeHtml(r.operator)}${sampleBadge}</td>
+            <td class="py-2.5 px-2.5 whitespace-nowrap text-right text-slate-700">${escapeHtml(r.depth)} ft</td>
+            <td class="py-2.5 px-2.5 whitespace-nowrap text-right font-extrabold text-slate-900">${fmtNum(r.footage, 1)}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${r.reason === 'None' ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-950'}">${escapeHtml(r.reason || 'None')}</span></td>
+            <td class="py-2.5 px-3 text-slate-600">${escapeHtml(r.notes || '—')}</td>
+            <td class="py-2.5 px-2 whitespace-nowrap text-center">
+              <button type="button" data-ft-edit="${escapeHtml(r.id)}" class="px-2 py-1 rounded-lg bg-blue-50 text-blue-800 border border-blue-200 text-xs font-bold mr-1 cursor-pointer">Edit</button>
+              <button type="button" data-ft-del="${escapeHtml(r.id)}" class="px-2 py-1 rounded-lg bg-red-50 text-red-700 border border-red-200 text-xs font-bold cursor-pointer">Del</button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      function renderActiveWorkspace() {
+        renderFootageWorkspace();
+      }
+
+      function getDefaultDateForCurrentYearMonth() {
+        const y = globalYear === 'ALL' ? String(new Date().getFullYear()) : globalYear;
+        const m = globalMonth === 'ALL' ? '01' : globalMonth;
+        return `${y}-${m}-01`;
+      }
+
+      function resetFootageForm() {
+        editingFootageId = null;
+        document.getElementById('ftFormTitle').textContent = 'Footage Intake';
+        document.getElementById('ftSubmitBtn').textContent = 'Save Footage Entry';
+        document.getElementById('ftCancelEditBtn').classList.add('hidden');
+        document.getElementById('ftDate').value = getDefaultDateForCurrentYearMonth();
+        document.getElementById('ftDepth').value = '3';
+        document.getElementById('ftHoleCount').value = '';
+        document.getElementById('ftFootage').value = '';
+        document.getElementById('ftReason').value = 'None';
+        document.getElementById('ftNotes').value = '';
+        updateDerivedPills();
+        updateHoleCalc();
+      }
+
+      function bindEvents() {
+        document.querySelectorAll('.suite-tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => switchTab(btn.getAttribute('data-suite-tab')));
+        });
+
+        document.getElementById('globalYearFilter')?.addEventListener('change', (e) => {
+          globalYear = e.target.value;
+          resetFootageForm();
+          renderActiveWorkspace();
+        });
+
+        document.getElementById('globalMonthFilter')?.addEventListener('change', (e) => {
+          globalMonth = e.target.value;
+          resetFootageForm();
+          renderActiveWorkspace();
+        });
+
+        // Add Year
+        document.getElementById('openAddYearBtn')?.addEventListener('click', () => {
+          document.getElementById('addYearPanel')?.classList.toggle('hidden');
+          document.getElementById('customYearInput')?.focus();
+        });
+        document.getElementById('cancelCustomYearBtn')?.addEventListener('click', () => {
+          document.getElementById('addYearPanel')?.classList.add('hidden');
+        });
+        document.getElementById('saveCustomYearBtn')?.addEventListener('click', () => {
+          const inp = document.getElementById('customYearInput');
+          const yr = parseInt(inp?.value || '', 10);
+          if (Number.isNaN(yr) || yr < 2000 || yr > 2099) {
+            showBanner('Enter a valid year between 2000 and 2099.', 'warning');
+            return;
+          }
+          const yStr = String(yr);
+          if (!operatingYears.includes(yStr)) operatingYears.push(yStr);
+          operatingYears.sort();
+          globalYear = yStr;
+          localStorage.setItem(YEARS_STORAGE_KEY, JSON.stringify(operatingYears));
+          renderYearSelector();
+          inp.value = '';
+          document.getElementById('addYearPanel')?.classList.add('hidden');
+          resetFootageForm();
+          renderActiveWorkspace();
+          showBanner(`Added and selected year ${yStr}.`, 'success');
+        });
+
+        // Drive Controls
+        document.getElementById('driveDeviceTagInput')?.addEventListener('input', updateDriveFilePreview);
+        document.getElementById('driveConnectBtn')?.addEventListener('click', () => requestDriveToken(() => syncWithGoogleDrive(false)));
+        document.getElementById('driveSyncNowBtn')?.addEventListener('click', () => syncWithGoogleDrive(true));
+        document.getElementById('driveSaveSheetsBtn')?.addEventListener('click', () => saveToGoogleSheets(true));
+        document.getElementById('drivePullBtn')?.addEventListener('click', () => pullFromGoogleDrive(true));
+        document.getElementById('driveTestBtn')?.addEventListener('click', testDriveConnection);
+        document.getElementById('openDriveConfigBtn')?.addEventListener('click', openDriveConfigModal);
+        document.getElementById('closeDriveConfigBtn')?.addEventListener('click', closeDriveConfigModal);
+        document.getElementById('cancelDriveConfigBtn')?.addEventListener('click', closeDriveConfigModal);
+
+        document.getElementById('saveDriveConfigBtn')?.addEventListener('click', () => {
+          const newClientId = (document.getElementById('driveClientIdInput')?.value || '').trim();
+          const newTag = sanitizeDeviceTag(document.getElementById('driveDeviceTagInput')?.value);
+          const newFolderId = extractDriveFolderId(document.getElementById('driveFolderIdInput')?.value || '');
+          if (newClientId !== driveConfig.clientId) {
+            tokenClient = null;
+            driveAccessToken = null;
+            driveTokenExpiry = 0;
+          }
+          if (newTag !== sanitizeDeviceTag(driveConfig.deviceTag) || newFolderId !== extractDriveFolderId(driveConfig.folderId)) {
+            driveConfig.fileId = '';
+          }
+          driveConfig.clientId = newClientId;
+          driveConfig.folderId = newFolderId;
+          driveConfig.deviceTag = newTag;
+          driveConfig.autoSync = Boolean(document.getElementById('driveAutoSyncInput')?.checked);
+          saveDriveConfig();
+          closeDriveConfigModal();
+          showBanner(`Saved Drive config (${getDriveBackupFileName()}).`, 'success');
+        });
+
+        document.getElementById('driveDisconnectBtn')?.addEventListener('click', () => {
+          driveAccessToken = null;
+          driveTokenExpiry = 0;
+          tokenClient = null;
+          driveConfig.autoSync = false;
+          saveDriveConfig();
+          closeDriveConfigModal();
+          showBanner('Disconnected Google Drive session.', 'info');
+        });
+
+        // Sample dropdown
+        const sampleMenu = document.getElementById('sampleMenuDropdown');
+        document.getElementById('sampleMenuBtn')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          sampleMenu?.classList.toggle('hidden');
+        });
+        document.addEventListener('click', () => sampleMenu?.classList.add('hidden'));
+
+        // JSON Backup / Restore
+        document.getElementById('backupJsonBtn')?.addEventListener('click', () => {
+          const payload = {
+            exportedAt: new Date().toISOString(),
+            sr_operating_years_v1: operatingYears,
+            sr_footage_operators_v1: footageOperators,
+            sr_footage_entries_v1: footageEntries,
+            sr_footage_tombstones_v1: deletedTombstones
+          };
+          downloadText('SR_Granites_Footage_Backup.json', JSON.stringify(payload, null, 2), 'application/json');
+          showBanner('Exported Footage JSON backup.', 'success');
+        });
+
+        document.getElementById('importJsonInput')?.addEventListener('change', (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            try {
+              const parsed = JSON.parse(String(ev.target?.result || '{}'));
+              if (!Array.isArray(parsed.sr_footage_entries_v1)) {
+                showBanner('Invalid JSON backup: missing sr_footage_entries_v1 array.', 'warning');
+                return;
+              }
+              footageEntries = parsed.sr_footage_entries_v1;
+              if (Array.isArray(parsed.sr_footage_operators_v1)) {
+                footageOperators = Array.from(new Set(parsed.sr_footage_operators_v1));
+              }
+              if (Array.isArray(parsed.sr_operating_years_v1)) {
+                operatingYears = Array.from(new Set([...DEFAULT_YEARS, ...parsed.sr_operating_years_v1.map(String)])).sort();
+              }
+              if (parsed.sr_footage_tombstones_v1 && typeof parsed.sr_footage_tombstones_v1 === 'object') {
+                deletedTombstones = parsed.sr_footage_tombstones_v1;
+              } else if (parsed.tombstones?.footage) {
+                deletedTombstones = parsed.tombstones.footage;
+              }
+              saveFootageStore();
+              renderYearSelector();
+              renderOperatorControls();
+              renderActiveWorkspace();
+              showBanner(`Imported backup from "${file.name}".`, 'success');
+            } catch (err) {
+              showBanner('Could not parse JSON backup file.', 'warning');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        document.getElementById('load2026SampleBtn')?.addEventListener('click', () => {
+          const ftIds = new Set(footageEntries.map((x) => x.id));
+          createSampleFootageEntries().forEach((x) => { if (!ftIds.has(x.id)) footageEntries.push(x); });
+          saveFootageStore();
+          renderActiveWorkspace();
+          showBanner('Loaded 2026 sample footage entries.', 'success');
+        });
+
+        document.getElementById('clearSampleBtn')?.addEventListener('click', () => {
+          const now = Date.now();
+          footageEntries.filter((x) => isSampleEntry(x)).forEach((x) => { deletedTombstones[x.id] = now; });
+          footageEntries = footageEntries.filter((x) => !isSampleEntry(x));
+          saveFootageStore();
+          renderActiveWorkspace();
+          showBanner('Cleared sample footage entries.', 'info');
+        });
+
+        // Footage CRUD
+        document.getElementById('ftDate')?.addEventListener('input', updateDerivedPills);
+        document.getElementById('ftToggleAddOpBtn')?.addEventListener('click', () => {
+          document.getElementById('ftAddOpBox')?.classList.toggle('hidden');
+          document.getElementById('ftNewOpInput')?.focus();
+        });
+        document.getElementById('ftDeleteOpBtn')?.addEventListener('click', () => {
+          const sel = document.getElementById('ftOperatorSelect');
+          const opName = sel?.value || '';
+          if (!opName) return;
+          const usedCount = footageEntries.filter((entry) => entry.operator === opName).length;
+          if (usedCount > 0) {
+            showBanner(`Removed "${opName}" from list (${usedCount} past entries still keep their recorded name).`, 'warning');
+          } else {
+            showBanner(`Removed operator "${opName}".`, 'info');
+          }
+          footageOperators = footageOperators.filter((op) => op !== opName);
+          saveFootageStore();
+          renderOperatorControls();
+        });
+        document.getElementById('ftSaveOpBtn')?.addEventListener('click', () => {
+          const inp = document.getElementById('ftNewOpInput');
+          const name = (inp?.value || '').trim();
+          if (!name) return;
+          const formatted = name.split(/\s+/).map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(' ');
+          if (!footageOperators.includes(formatted)) footageOperators.push(formatted);
+          saveFootageStore();
+          renderOperatorControls();
+          document.getElementById('ftOperatorSelect').value = formatted;
+          renderOperatorControls();
+          inp.value = '';
+          document.getElementById('ftAddOpBox')?.classList.add('hidden');
+          showBanner(`Added operator "${formatted}".`, 'success');
+        });
+        document.getElementById('ftOperatorSelect')?.addEventListener('change', renderOperatorControls);
+        document.getElementById('ftHoleCount')?.addEventListener('input', updateHoleCalc);
+        document.getElementById('ftDepth')?.addEventListener('change', updateHoleCalc);
+        document.getElementById('ftApplyHoleCalcBtn')?.addEventListener('click', () => {
+          document.getElementById('ftFootage').value = updateHoleCalc().toFixed(1);
+        });
+        document.getElementById('ftResetFormBtn')?.addEventListener('click', resetFootageForm);
+        document.getElementById('ftCancelEditBtn')?.addEventListener('click', resetFootageForm);
+
+        document.getElementById('footageForm')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const dateVal = document.getElementById('ftDate').value;
+          const yr = extractYear(dateVal);
+          if (yr && !operatingYears.includes(yr)) {
+            operatingYears.push(yr);
+            operatingYears.sort();
+            renderYearSelector();
+          }
+          const record = {
+            date: dateVal,
+            operator: document.getElementById('ftOperatorSelect').value,
+            depth: parseFloat(document.getElementById('ftDepth').value) || 3,
+            footage: parseFloat(document.getElementById('ftFootage').value) || 0,
+            reason: document.getElementById('ftReason').value,
+            notes: document.getElementById('ftNotes').value.trim(),
+            updatedAt: Date.now()
+          };
+          if (editingFootageId) {
+            footageEntries = footageEntries.map((x) => (x.id === editingFootageId ? { ...x, ...record } : x));
+            showBanner('Updated footage entry.', 'success');
+          } else {
+            footageEntries.push({ id: 'ft-' + Date.now(), ...record });
+            showBanner(`Saved ${fmtNum(record.footage, 1)} ft for ${record.operator}.`, 'success');
+          }
+          saveFootageStore();
+          resetFootageForm();
+          renderFootageWorkspace();
+        });
+
+        document.getElementById('footageTableBody')?.addEventListener('click', (e) => {
+          const editBtn = e.target.closest('[data-ft-edit]');
+          const delBtn = e.target.closest('[data-ft-del]');
+          const editId = editBtn?.getAttribute('data-ft-edit');
+          const delId = delBtn?.getAttribute('data-ft-del');
+          if (editId) {
+            const row = footageEntries.find((x) => x.id === editId);
+            if (!row) return;
+            editingFootageId = row.id;
+            document.getElementById('ftFormTitle').textContent = 'Edit Footage Entry';
+            document.getElementById('ftSubmitBtn').textContent = 'Update Footage Entry';
+            document.getElementById('ftCancelEditBtn').classList.remove('hidden');
+            const ftDateEl = document.getElementById('ftDate');
+            ftDateEl.value = row.date;
+            updateDerivedPills();
+            document.getElementById('ftOperatorSelect').value = row.operator;
+            renderOperatorControls();
+            document.getElementById('ftDepth').value = String(row.depth);
+            document.getElementById('ftHoleCount').value = '';
+            updateHoleCalc();
+            document.getElementById('ftFootage').value = String(row.footage);
+            document.getElementById('ftReason').value = row.reason || 'None';
+            document.getElementById('ftNotes').value = row.notes || '';
+            document.getElementById('footageForm')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            ftDateEl.focus();
+          } else if (delId) {
+            deletedTombstones[delId] = Date.now();
+            footageEntries = footageEntries.filter((x) => x.id !== delId);
+            if (editingFootageId === delId) resetFootageForm();
+            saveFootageStore();
+            renderFootageWorkspace();
+            showBanner('Deleted footage entry.', 'info');
+          }
+        });
+
+        document.getElementById('ftFilterOperator')?.addEventListener('change', renderFootageWorkspace);
+        document.getElementById('ftFilterSearch')?.addEventListener('input', renderFootageWorkspace);
+        document.getElementById('printFootageReportBtn')?.addEventListener('click', () => {
+          buildPrintableReport();
+          window.print();
+        });
+        document.getElementById('exportFootageCsvBtn')?.addEventListener('click', () => {
+          const { lines, rowCount } = buildFootageCsvLines();
+          downloadText(`SR_Granites_Footage_${globalYear}_${globalMonth}.csv`, lines.join('\n'), 'text/csv;charset=utf-8;');
+          showBanner(`Exported ${rowCount} footage rows + operator totals.`, 'success');
+        });
+
+        document.getElementById('closeSuiteBannerBtn')?.addEventListener('click', () => {
+          document.getElementById('suiteBanner')?.classList.add('hidden');
+        });
+
+        window.addEventListener('online', updateDriveStatusUI);
+        window.addEventListener('offline', updateDriveStatusUI);
+      }
+
+      document.addEventListener('DOMContentLoaded', () => {
+        loadStores();
+        renderYearSelector();
+        renderOperatorControls();
+        resetFootageForm();
+        updateDriveStatusUI();
+        bindEvents();
+        switchTab('footage');
+      });
+    })();
+  </script>
+</body>
+</html>
